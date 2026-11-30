@@ -4790,30 +4790,32 @@ body.mz-locked{overflow:hidden}
             const cash = Number(d.cashInHand) || 0;
             const goalsReserve = mzGoalsReserve(ym);
             const reserved = (Number(d.fixedUnpaidReservedTotal) || 0) + goalsReserve;
+            // الباقي من مرتب الدورة اللي لسه ما اتسحبش (بعد الغياب والسلف). لو اتعلّم استلامه بيبقى في الكاش خلاص.
+            const salaryLeft = d.isSalaryReceived ? 0 : Math.max(0, (Number(d.netSalaryAfterAbsence) || 0) - (Number(d.totalBorrowed) || 0));
             if (isCurrent) {
                 const daysLeft = totalDays - dayIndex + 1;
                 const spentToday = varSpend.filter(s => s.date === today).reduce((a, s) => a + s.amount, 0);
-                const base = cash + spentToday - reserved;
+                const base = cash + salaryLeft + spentToday - reserved;
                 const daily = base / daysLeft;
                 const leftToday = daily - spentToday;
                 const avgDaily = varSoFar / dayIndex;
-                const projected = cash - reserved - avgDaily * (daysLeft - 1);
+                const projected = cash + salaryLeft - reserved - avgDaily * (daysLeft - 1);
                 const bigCls = base <= 0 || leftToday < 0 ? 'mz-hero-bad' : '';
                 const big = base <= 0 ? '0 ج.م' : leftToday < 0 ? `-${mzMoney0(Math.abs(leftToday))}` : mzMoney0(leftToday);
                 const sub = base <= 0
-                    ? `الكاش مش مغطي المحجوز للالتزامات والأهداف، ناقص ${mzMoney0(Math.abs(base))}`
+                    ? `الكاش والباقي من المرتب مش مغطيين المحجوز للالتزامات والأهداف، ناقص ${mzMoney0(Math.abs(base))}`
                     : leftToday < 0 ? `عدّيت حد النهارده. حدك ${mzMoney0(daily)} في اليوم، وصرفت ${mzMoney0(spentToday)}`
                     : `حدك ${mzMoney0(daily)} في اليوم لحد ${mzShortDate(end)}${spentToday > 0 ? `، وصرفت النهارده ${mzMoney0(spentToday)}` : ''}`;
                 const forecast = dayIndex < 2 && varSoFar === 0 ? 'التوقع هيظهر بعد ما تسجل مصاريف كام يوم'
-                    : projected >= 0 ? `لو كملت بنفس معدلك (${mzMoney0(avgDaily)} في اليوم) هيفضلك <b class="mz-pos">${mzMoney0(projected)}</b> آخر الدورة`
-                    : `لو كملت بنفس معدلك (${mzMoney0(avgDaily)} في اليوم) هتخلص الدورة بعجز <b class="mz-neg">${mzMoney0(Math.abs(projected))}</b>`;
+                    : projected >= 0 ? `لو كملت بنفس معدلك (${mzMoney0(avgDaily)} في اليوم) هيفضلك <b class="mz-pos">${mzMoney0(projected)}</b> بعد القبض`
+                    : `لو كملت بنفس معدلك (${mzMoney0(avgDaily)} في اليوم) هتصرف أكتر من مرتبك بـ <b class="mz-neg">${mzMoney0(Math.abs(projected))}</b>`;
                 hero.innerHTML = `
                     <span class="mz-hero-label">مسموحلك تصرف النهارده</span>
                     <strong class="mz-hero-num ${bigCls}">${big}</strong>
                     <p class="mz-hero-sub">${sub}</p>
                     <div class="mz-hero-day">${mzProgress(dayIndex / totalDays * 100, 'mz-bar-light')}<span>اليوم ${dayIndex} من ${totalDays}</span></div>
                     <p class="mz-hero-fore">${forecast}</p>
-                    ${reserved > 0 ? `<p class="mz-hero-note">محسوب بعد ما شلنا ${mzMoney0(reserved)} للالتزامات اللي لسه ما اتدفعتش${goalsReserve > 0 ? ' والتحويش' : ''}</p>` : ''}`;
+                    <p class="mz-hero-note">محسوب من الكاش ${mzMoney0(cash)}${salaryLeft > 0 ? ` + الباقي من المرتب ${mzMoney0(salaryLeft)}` : ''}${reserved > 0 ? `، بعد ما شلنا ${mzMoney0(reserved)} للالتزامات اللي لسه ما اتدفعتش${goalsReserve > 0 ? ' والتحويش' : ''}` : ''}</p>`;
             } else {
                 const s = mzMonthSummary(ym);
                 const saved = s.income - s.consumption;
