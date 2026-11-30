@@ -1151,7 +1151,7 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
 <p class="mz-lead">بتتخصم من محفظتها لوحدها كل شهر، ومش محتاج تسجلها كل مرة. اللي اتدفع قبل ما تضيفها مش بيتخصم تاني.</p>
 <div class="mz-grid3">
 <div class="mz-block"><h3>الجمعيات</h3><div id="mzGamList"></div>
-<details class="mz-form"><summary>جمعية جديدة</summary>
+<details class="mz-form" id="mzGamDetails"><summary id="mzGamSummary">جمعية جديدة</summary>
 <form onsubmit="mzAddGameya(event)">
 <label class="mz-full">اسم الجمعية<input id="mzGamName" placeholder="مثلاً: جمعية الشغل"/></label>
 <label>القسط الشهري<input id="mzGamAmount" inputmode="decimal" placeholder="1000"/></label>
@@ -1159,25 +1159,28 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
 <label>أول شهر<input id="mzGamStart" type="month"/></label>
 <label>دورك كام<input id="mzGamTurn" inputmode="numeric" placeholder="4"/></label>
 <label class="mz-full">بتدفع وتقبض من<select id="mzGamWallet" class="mz-wallet-select"></select></label>
-<button type="submit">إضافة الجمعية</button>
+<button type="submit" id="mzGamSubmit">إضافة الجمعية</button>
+<button type="button" class="mz-cancel" id="mzGamCancel" hidden onclick="mzCancelEdit('gameyat')">إلغاء التعديل</button>
 </form></details></div>
 <div class="mz-block"><h3>الأقساط</h3><div id="mzInstList"></div>
-<details class="mz-form"><summary>قسط جديد</summary>
+<details class="mz-form" id="mzInstDetails"><summary id="mzInstSummary">قسط جديد</summary>
 <form onsubmit="mzAddInstallment(event)">
 <label class="mz-full">اسم القسط<input id="mzInstName" placeholder="مثلاً: قسط الموبايل"/></label>
 <label>القسط الشهري<input id="mzInstAmount" inputmode="decimal" placeholder="600"/></label>
 <label>عدد الشهور<input id="mzInstMonths" inputmode="numeric" placeholder="12"/></label>
 <label>أول قسط<input id="mzInstStart" type="month"/></label>
 <label>بيتدفع من<select id="mzInstWallet" class="mz-wallet-select"></select></label>
-<button type="submit">إضافة القسط</button>
+<button type="submit" id="mzInstSubmit">إضافة القسط</button>
+<button type="button" class="mz-cancel" id="mzInstCancel" hidden onclick="mzCancelEdit('installments')">إلغاء التعديل</button>
 </form></details></div>
 <div class="mz-block"><h3>أهداف التوفير</h3><div id="mzGoalList"></div>
-<details class="mz-form"><summary>هدف جديد</summary>
+<details class="mz-form" id="mzGoalDetails"><summary id="mzGoalSummary">هدف جديد</summary>
 <form onsubmit="mzAddGoal(event)">
 <label class="mz-full">الهدف<input id="mzGoalName" placeholder="مثلاً: مقدم عربية"/></label>
 <label>المبلغ<input id="mzGoalTarget" inputmode="decimal" placeholder="80000"/></label>
 <label>عايزه إمتى<input id="mzGoalDeadline" type="month"/></label>
-<button type="submit">إضافة الهدف</button>
+<button type="submit" id="mzGoalSubmit">إضافة الهدف</button>
+<button type="button" class="mz-cancel" id="mzGoalCancel" hidden onclick="mzCancelEdit('goals')">إلغاء التعديل</button>
 </form></details></div>
 </div>
 </section>
@@ -1193,7 +1196,8 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
 <label>المبلغ<input id="mzTrAmount" inputmode="decimal" placeholder="0"/></label>
 <label>التاريخ<input id="mzTrDate" type="date"/></label>
 <label class="mz-full">ملاحظة<input id="mzTrNote" placeholder="مثلاً: سحب من المكنة"/></label>
-<button type="submit">سجّل التحويل</button>
+<button type="submit" id="mzTrSubmit">سجّل التحويل</button>
+<button type="button" class="mz-cancel" id="mzTrCancel" hidden onclick="mzCancelTransferEdit()">إلغاء التعديل</button>
 </form></div>
 <div class="mz-block"><h3>ضبط رصيد محفظة</h3>
 <p class="mz-small">اكتب الرصيد الحقيقي للبنك أو محفظة الموبايل، والفرق بيتنقل من الكاش أو ليه.</p>
@@ -3590,7 +3594,7 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
                             <span class="font-black text-base ${amountColor}">${amountPrefix}${formatCurrency(tx.amount)} ج.م</span>
                             <div class="flex items-center gap-1">
                                 ${actionBtn}
-                                ${tx.type === 'transfer' || tx.type === 'goal_deposit' ? '' : `<button type="button" onclick="openEditTransactionModal('${tx.id}')" title="تعديل الحركة" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 transition-colors">
+                                ${tx.type === 'transfer' || tx.type === 'goal_deposit' ? `<button type="button" onclick="mzEditSpecialTx('${tx.id}')" title="تعديل الحركة" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 transition-colors"><i data-lucide="pencil" class="w-4 h-4"></i></button>` : `<button type="button" onclick="openEditTransactionModal('${tx.id}')" title="تعديل الحركة" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 transition-colors">
                                     <i data-lucide="pencil" class="w-4 h-4"></i>
                                 </button>`}
                                 <button type="button" onclick="deleteTransaction('${tx.id}')" title="حذف الحركة" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/60 transition-colors">
@@ -4007,6 +4011,18 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
         });
 
     </script>
+<div class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4" id="mzDepEditModal">
+<div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-3" style="color:var(--mz-ink)">
+<div class="flex items-center justify-between"><h3 class="font-extrabold text-base">تعديل التحويش</h3><button type="button" onclick="mzCloseDepEdit()" aria-label="إغلاق" class="p-1.5 rounded-xl">✕</button></div>
+<form class="mz-stackform" onsubmit="mzSaveDepEdit(event)">
+<label class="mz-full">الهدف<select id="mzDepEditGoal"></select></label>
+<label>المبلغ<input id="mzDepEditAmount" inputmode="decimal"/></label>
+<label>التاريخ<input id="mzDepEditDate" type="date"/></label>
+<label class="mz-full">من محفظة<select id="mzDepEditWallet" class="mz-wallet-select"></select></label>
+<button type="submit">حفظ التعديل</button>
+</form>
+</div>
+</div>
 <div class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4" id="mzLockSettings">
 <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-3" style="color:var(--mz-ink)">
 <div class="flex items-center justify-between"><h3 class="font-extrabold text-base">قفل التطبيق</h3><button type="button" onclick="mzCloseLockSettings()" aria-label="إغلاق" class="p-1.5 rounded-xl">✕</button></div>
@@ -4051,6 +4067,8 @@ html.dark{--mz-ink:#f1ecfa;--mz-muted:#b5aec3;--mz-line:#3b3450;--mz-soft:#2b244
 .mz-form label,.mz-stackform label{display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:var(--mz-muted)}
 .mz-form .mz-full,.mz-stackform .mz-full{grid-column:1/-1}
 .mz-form input,.mz-form select,.mz-stackform input,.mz-stackform select{padding:9px 11px;border-radius:10px;border:1px solid var(--mz-line);background:var(--mz-soft);font-size:14px;color:var(--mz-ink);font-weight:700;width:100%}
+.mz-cancel{grid-column:1/-1;padding:9px;border-radius:12px;font-weight:800;font-size:13px;color:var(--mz-muted);border:1px solid var(--mz-line)}
+.mz-cancel[hidden]{display:none}
 .mz-primary,.mz-form button[type=submit],.mz-stackform button[type=submit]{grid-column:1/-1;padding:11px;border-radius:12px;background:var(--mz-accent);color:#fff;font-weight:800;font-size:13.5px}
 html.dark .mz-primary,html.dark .mz-form button[type=submit],html.dark .mz-stackform button[type=submit]{color:#1f1a2e}
 .mz-wallet-row{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--mz-line);font-size:14px}
@@ -4363,10 +4381,73 @@ body.mz-locked{overflow:hidden}
             const note = document.getElementById('mzTrNote').value.trim();
             if (from === to) { showToast('اختار محفظتين مختلفتين', 'error'); return; }
             if (!(amount > 0)) { showToast('اكتب مبلغ التحويل', 'error'); return; }
-            mzAddMonthTx({ id: newEntryId('trf'), type: 'transfer', from, to, amount, date, category: 'other', desc: note || `تحويل من ${mzWalletName(from)} لـ ${mzWalletName(to)}` });
+            const editing = mzTransferEditing;
+            if (editing) mzRemoveTx(editing.id);
+            mzAddMonthTx({ id: editing ? editing.id : newEntryId('trf'), type: 'transfer', from, to, amount, date, category: 'other', desc: note || `تحويل من ${mzWalletName(from)} لـ ${mzWalletName(to)}` });
             saveState(); renderMonthSelector(); updateDashboard();
+            mzCancelTransferEdit();
+            showToast(editing ? 'اتعدل التحويل' : `اتحول ${mzMoney(amount)} من ${mzWalletName(from)} لـ ${mzWalletName(to)}`);
+        }
+        let mzTransferEditing = null;
+        function mzFindTx(id) {
+            for (const k of Object.keys(rootState.months)) {
+                const tx = (rootState.months[k].transactions || []).find(t => String(t.id) === String(id));
+                if (tx) return { tx, ym: k };
+            }
+            return null;
+        }
+        function mzRemoveTx(id) {
+            Object.values(rootState.months).forEach(m => { m.transactions = (m.transactions || []).filter(t => String(t.id) !== String(id)); });
+        }
+        function mzEditTransfer(id) {
+            const f = mzFindTx(id); if (!f || f.tx.type !== 'transfer') return;
+            mzTransferEditing = { id: f.tx.id };
+            document.getElementById('mzTrFrom').value = f.tx.from; document.getElementById('mzTrTo').value = f.tx.to;
+            document.getElementById('mzTrAmount').value = f.tx.amount; document.getElementById('mzTrDate').value = f.tx.date;
+            const autoDesc = `تحويل من ${mzWalletName(f.tx.from)} لـ ${mzWalletName(f.tx.to)}`;
+            document.getElementById('mzTrNote').value = f.tx.desc === autoDesc ? '' : (f.tx.desc || '');
+            document.getElementById('mzTrSubmit').textContent = 'حفظ التعديل';
+            document.getElementById('mzTrCancel').hidden = false;
+            mzGo('wallets', 'mzWalletsSection');
+            requestAnimationFrame(() => document.getElementById('mzTrAmount').scrollIntoView({ behavior: 'smooth', block: 'center' }));
+        }
+        function mzCancelTransferEdit() {
+            mzTransferEditing = null;
             document.getElementById('mzTrAmount').value = ''; document.getElementById('mzTrNote').value = '';
-            showToast(`اتحول ${mzMoney(amount)} من ${mzWalletName(from)} لـ ${mzWalletName(to)}`);
+            document.getElementById('mzTrDate').value = defaultDateForMonth(rootState.activeMonth);
+            document.getElementById('mzTrSubmit').textContent = 'سجّل التحويل';
+            document.getElementById('mzTrCancel').hidden = true;
+        }
+        // تعديل التحويش لهدف: المبلغ والمحفظة والتاريخ والهدف
+        function mzEditGoalDeposit(id) {
+            const f = mzFindTx(id); if (!f || f.tx.type !== 'goal_deposit') return;
+            const goals = mzPlans().goals;
+            const modal = document.getElementById('mzDepEditModal');
+            document.getElementById('mzDepEditAmount').value = f.tx.amount;
+            document.getElementById('mzDepEditDate').value = f.tx.date;
+            document.getElementById('mzDepEditGoal').innerHTML = goals.map(g => `<option value="${g.id}" ${g.id === f.tx.goalId ? 'selected' : ''}>${escapeHTML(g.name)}</option>`).join('');
+            mzFillWalletSelects();
+            document.getElementById('mzDepEditWallet').value = f.tx.wallet || 'cash';
+            modal.dataset.id = f.tx.id;
+            modal.classList.remove('hidden');
+        }
+        function mzCloseDepEdit() { document.getElementById('mzDepEditModal').classList.add('hidden'); }
+        function mzSaveDepEdit(e) {
+            e.preventDefault();
+            const modal = document.getElementById('mzDepEditModal');
+            const f = mzFindTx(modal.dataset.id); if (!f) { mzCloseDepEdit(); return; }
+            const amount = mzParseNumber(document.getElementById('mzDepEditAmount').value);
+            const date = document.getElementById('mzDepEditDate').value;
+            if (!(amount > 0) || !date) { showToast('اكتب المبلغ والتاريخ', 'error'); return; }
+            const goal = mzPlans().goals.find(g => g.id === document.getElementById('mzDepEditGoal').value);
+            const tx = { ...f.tx, amount, date, wallet: document.getElementById('mzDepEditWallet').value || 'cash', goalId: goal ? goal.id : f.tx.goalId, desc: goal ? `تحويش: ${goal.name}` : f.tx.desc };
+            mzRemoveTx(f.tx.id); mzAddMonthTx(tx);
+            saveState(); renderMonthSelector(); updateDashboard(); mzCloseDepEdit();
+            showToast('اتعدل التحويش');
+        }
+        function mzEditSpecialTx(id) {
+            const f = mzFindTx(id); if (!f) return;
+            if (f.tx.type === 'transfer') mzEditTransfer(id); else if (f.tx.type === 'goal_deposit') mzEditGoalDeposit(id);
         }
         function mzAdjustWallet(e) {
             e.preventDefault();
@@ -4407,6 +4488,7 @@ body.mz-locked{overflow:hidden}
             if (!p.name || !(p.amount > 0) || !(p.months >= 2) || !p.startYm || !(p.turn >= 1 && p.turn <= p.months)) {
                 showToast('كمّل بيانات الجمعية: الاسم والقسط وعدد الشهور وأول شهر ودورك', 'error'); return;
             }
+            if (mzSavePlanEdit('gameyat', p)) return;
             mzEnsurePlans().gameyat.push({ id: newEntryId('gam'), createdYm: getCurrentYearMonth(), ...p });
             saveState(); updateDashboard(); e.target.reset(); mzPrefillPlanForms();
             showToast(`اتضافت ${mzPlainName('جمعية', p.name)}، وقبضتك في ${formatMonthLabel(ymShift(p.startYm, p.turn - 1))}`);
@@ -4417,6 +4499,7 @@ body.mz-locked{overflow:hidden}
             if (!p.name || !(p.amount > 0) || !(p.months >= 1) || !p.startYm) {
                 showToast('كمّل بيانات القسط: الاسم والمبلغ وعدد الشهور وأول شهر', 'error'); return;
             }
+            if (mzSavePlanEdit('installments', p)) return;
             mzEnsurePlans().installments.push({ id: newEntryId('inst'), category: 'installments', createdYm: getCurrentYearMonth(), ...p });
             saveState(); updateDashboard(); e.target.reset(); mzPrefillPlanForms();
             showToast(`اتضاف ${mzPlainName('قسط', p.name)}، وآخر قسط في ${formatMonthLabel(ymShift(p.startYm, p.months - 1))}`);
@@ -4427,9 +4510,52 @@ body.mz-locked{overflow:hidden}
             const target = mzParseNumber(document.getElementById('mzGoalTarget').value);
             const deadlineYm = document.getElementById('mzGoalDeadline').value;
             if (!name || !(target > 0) || !deadlineYm) { showToast('كمّل بيانات الهدف: الاسم والمبلغ والميعاد', 'error'); return; }
+            if (mzSavePlanEdit('goals', { name, target, deadlineYm })) return;
             mzEnsurePlans().goals.push({ id: newEntryId('goal'), name, target, deadlineYm });
             saveState(); updateDashboard(); e.target.reset(); mzPrefillPlanForms();
             showToast(`اتضاف هدف ${name}`);
+        }
+        // ---- تعديل الجمعيات والأقساط والأهداف: نفس فورم الإضافة بيتملي بالبيانات
+        const mzEditing = { gameyat: null, installments: null, goals: null };
+        const MZ_PLAN_UI = {
+            gameyat: { prefix: 'mzGam', add: 'إضافة الجمعية', title: 'جمعية جديدة' },
+            installments: { prefix: 'mzInst', add: 'إضافة القسط', title: 'قسط جديد' },
+            goals: { prefix: 'mzGoal', add: 'إضافة الهدف', title: 'هدف جديد' }
+        };
+        function mzEditPlan(kind, id) {
+            const item = mzPlans()[kind].find(p => p.id === id); if (!item) return;
+            const ui = MZ_PLAN_UI[kind], set = (sfx, v) => { const el = document.getElementById(ui.prefix + sfx); if (el) el.value = v ?? ''; };
+            if (kind === 'goals') { set('Name', item.name); set('Target', item.target); set('Deadline', item.deadlineYm); }
+            else {
+                set('Name', item.name); set('Amount', item.amount); set('Months', item.months); set('Start', item.startYm); set('Wallet', item.wallet || 'cash');
+                if (kind === 'gameyat') set('Turn', item.turn);
+            }
+            mzEditing[kind] = id;
+            document.getElementById(ui.prefix + 'Summary').textContent = `تعديل: ${item.name}`;
+            document.getElementById(ui.prefix + 'Submit').textContent = 'حفظ التعديل';
+            document.getElementById(ui.prefix + 'Cancel').hidden = false;
+            const det = document.getElementById(ui.prefix + 'Details'); det.open = true;
+            det.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            document.getElementById(ui.prefix + 'Name').focus({ preventScroll: true });
+        }
+        function mzCancelEdit(kind) {
+            const ui = MZ_PLAN_UI[kind];
+            mzEditing[kind] = null;
+            document.getElementById(ui.prefix + 'Details').querySelector('form').reset();
+            document.getElementById(ui.prefix + 'Summary').textContent = ui.title;
+            document.getElementById(ui.prefix + 'Submit').textContent = ui.add;
+            document.getElementById(ui.prefix + 'Cancel').hidden = true;
+            document.getElementById(ui.prefix + 'Details').open = false;
+            mzPrefillPlanForms(); mzFillWalletSelects();
+        }
+        function mzSavePlanEdit(kind, data) {
+            const id = mzEditing[kind]; if (!id) return false;
+            const item = mzEnsurePlans()[kind].find(p => p.id === id);
+            if (!item) { mzCancelEdit(kind); return false; }
+            Object.assign(item, data);
+            saveState(); updateDashboard(); mzCancelEdit(kind);
+            showToast(`اتعدل "${item.name}"`);
+            return true;
         }
         function mzDeletePlan(kind, id) {
             const plans = mzEnsurePlans();
@@ -4438,17 +4564,10 @@ body.mz-locked{overflow:hidden}
                 ? `حذف هدف "${item.name}"؟ الفلوس اللي حوّشتها له هترجع للمحفظة اللي اتحوشت منها.`
                 : `حذف "${item.name}"؟ هيتشال من كل الشهور، كأنه ما اتسجلش. لو عايز توقفه من دلوقتي بس، عدّل عدد الشهور بدل الحذف.`;
             if (!confirm(msg)) return;
+            if (mzEditing[kind] === id) mzCancelEdit(kind);
             plans[kind] = plans[kind].filter(p => p.id !== id);
             if (kind === 'goals') Object.values(rootState.months).forEach(m => { m.transactions = (m.transactions || []).filter(tx => !(tx.type === 'goal_deposit' && tx.goalId === id)); });
             saveState(); updateDashboard(); showToast('اتحذف');
-        }
-        function mzEditPlanMonths(kind, id) {
-            const item = mzEnsurePlans()[kind].find(p => p.id === id); if (!item) return;
-            const raw = prompt(`عدد شهور "${item.name}"`, String(item.months));
-            if (raw === null) return;
-            const n = parseInt(mzParseNumber(raw), 10);
-            if (!(n >= 1) || (kind === 'gameyat' && n < Number(item.turn))) { showToast('عدد شهور مش مظبوط', 'error'); return; }
-            item.months = n; saveState(); updateDashboard(); showToast('اتعدل عدد الشهور');
         }
         function mzGoalDeposits(goalId) {
             const out = [];
@@ -4497,7 +4616,7 @@ body.mz-locked{overflow:hidden}
                     <div class="mz-plan-top"><strong>${escapeHTML(p.name)}</strong><span>${mzMoney(p.amount)} في الشهر</span></div>
                     ${mzProgress(done / p.months * 100)}
                     <div class="mz-plan-meta"><span>${status}</span><span>${turnText}، ${mzMoney(payout)}</span></div>
-                    <div class="mz-plan-actions"><small>${mzWalletName(p.wallet)}</small><button type="button" onclick="mzEditPlanMonths('gameyat','${p.id}')">عدد الشهور</button><button type="button" class="mz-danger" onclick="mzDeletePlan('gameyat','${p.id}')">حذف</button></div>
+                    <div class="mz-plan-actions"><small>${mzWalletName(p.wallet)}</small><button type="button" onclick="mzEditPlan('gameyat','${p.id}')">تعديل</button><button type="button" class="mz-danger" onclick="mzDeletePlan('gameyat','${p.id}')">حذف</button></div>
                 </div>`;
             }).join('') : empty('مفيش جمعيات. ضيف جمعية وهي هتتخصم وتتقبض لوحدها.');
             instEl.innerHTML = plans.installments.length ? plans.installments.map(p => {
@@ -4508,7 +4627,7 @@ body.mz-locked{overflow:hidden}
                     <div class="mz-plan-top"><strong>${escapeHTML(p.name)}</strong><span>${mzMoney(p.amount)} في الشهر</span></div>
                     ${mzProgress(done / p.months * 100)}
                     <div class="mz-plan-meta"><span>${status}</span><span>آخر قسط ${formatMonthLabel(lastYm)}</span></div>
-                    <div class="mz-plan-actions"><small>${mzWalletName(p.wallet)}</small><button type="button" onclick="mzEditPlanMonths('installments','${p.id}')">عدد الشهور</button><button type="button" class="mz-danger" onclick="mzDeletePlan('installments','${p.id}')">حذف</button></div>
+                    <div class="mz-plan-actions"><small>${mzWalletName(p.wallet)}</small><button type="button" onclick="mzEditPlan('installments','${p.id}')">تعديل</button><button type="button" class="mz-danger" onclick="mzDeletePlan('installments','${p.id}')">حذف</button></div>
                 </div>`;
             }).join('') : empty('مفيش أقساط. ضيف القسط مرة واحدة وهو هيتخصم كل شهر لوحده.');
             goalEl.innerHTML = plans.goals.length ? plans.goals.map(g => {
@@ -4519,7 +4638,7 @@ body.mz-locked{overflow:hidden}
                     ${mzProgress(st.savedTotal / g.target * 100, 'mz-bar-goal')}
                     <div class="mz-plan-meta"><span>${need}</span><span>الميعاد ${formatMonthLabel(g.deadlineYm)}</span></div>
                     ${st.done ? '' : `<div class="mz-dep"><input id="mzDep_${g.id}" inputmode="decimal" placeholder="${formatCurrency(Math.ceil(st.stillNeed || st.needThis))}" aria-label="مبلغ التحويش"><select id="mzDepW_${g.id}" class="mz-wallet-select" aria-label="من محفظة"></select><button type="button" onclick="mzDepositGoal('${g.id}')">حوّش</button></div>`}
-                    <div class="mz-plan-actions"><button type="button" class="mz-danger" onclick="mzDeletePlan('goals','${g.id}')">حذف</button></div>
+                    <div class="mz-plan-actions"><button type="button" onclick="mzEditPlan('goals','${g.id}')">تعديل</button><button type="button" class="mz-danger" onclick="mzDeletePlan('goals','${g.id}')">حذف</button></div>
                 </div>`;
             }).join('') : empty('مفيش أهداف. حط هدف وهو هيقولك تحوش كام كل شهر.');
             mzFillWalletSelects();
