@@ -610,10 +610,12 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
 <div class="my-2.5">
 <div class="cursor-pointer group" id="openingBalanceView" onclick="toggleOpeningBalanceEdit()">
 <div class="text-2xl font-black text-slate-900 dark:text-white group-hover:text-indigo-600 transition-colors" id="openingBalanceDisplay">0 ج.م</div>
+<span class="block text-[10px] font-bold text-emerald-600 dark:text-emerald-400 mt-0.5" id="openingBalanceModeHint"></span>
 </div>
 <div class="hidden mt-1 flex items-center gap-1.5" id="openingBalanceEditBox">
 <input class="w-full px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-indigo-400 text-sm font-extrabold focus:outline-none" id="openingBalanceInput" placeholder="0" step="any" type="number"/>
 <button class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold" onclick="saveOpeningBalance()" type="button">حفظ</button>
+<button class="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold whitespace-nowrap" id="openingBalanceAutoBtn" onclick="resetOpeningBalanceToAuto()" title="يرجع يترحّل تلقائياً من آخر الشهر اللي قبله" type="button">تلقائي</button>
 </div>
 </div>
 <div class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
@@ -1610,6 +1612,7 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
         function createEmptyMonth(ym) {
             return {
                 openingBalance: 0,
+                openingBalanceAuto: true,
                 monthlySalary: 0,
                 deductionDays: 0,
                 salaryReceived: false,
@@ -1946,6 +1949,61 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
         // ==========================================
         // 5. مبدّل الشهور والأرشيف (Month Switcher)
         // ==========================================
+        // ترحيل تلقائي: رصيد أول الشهر = الكاش في آخر الشهر المسجل اللي قبله،
+        // للشهور الجديدة فقط (openingBalanceAuto === true). الشهور القديمة تفضل برقمها المحفوظ
+        // لحد ما المستخدم يدوس "تلقائي" بنفسه.
+        function computeMonthNetCashFlow(m) {
+            const monthlySalary = parseFloat(m.monthlySalary) || 0;
+            const absenceDeduction = (monthlySalary / 30) * (parseFloat(m.deductionDays) || 0);
+            const netSalaryAfterAbsence = Math.max(0, monthlySalary - absenceDeduction);
+            const totalBorrowed = (m.borrowings || []).reduce((s, b) => s + (parseFloat(b.amount) || 0), 0);
+            const salaryCashContribution = m.salaryReceived ? (netSalaryAfterAbsence - totalBorrowed) : 0;
+
+            let fixedPaid = 0;
+            (m.fixedCommitments || []).forEach(fc => { if (fc.paid) fixedPaid += parseFloat(fc.actualPaidAmount) || 0; });
+
+            let expenses = 0, bonus = 0, lentOut = 0, loanIn = 0, collected = 0, paid = 0, oldRecovered = 0;
+            (m.transactions || []).forEach(tx => {
+                const amt = parseFloat(tx.amount) || 0;
+                const absAmt = Math.max(0, Number(tx.amount) || 0);
+                if (tx.type === 'expense') expenses += amt;
+                else if (tx.type === 'income') bonus += amt;
+                else if (tx.type === 'receivable' && !tx.carriedOver && (!tx.recovered || tx.settledViaLedger)) lentOut += amt;
+                if (tx.type === 'payable') loanIn += absAmt;
+                if (tx.type === 'debt_settlement') {
+                    if (tx.direction === 'receivable') collected += absAmt; else paid += absAmt;
+                }
+                if (tx.type === 'receivable' && tx.carriedOver && tx.recovered && !tx.settledViaLedger) oldRecovered += absAmt;
+            });
+            const cashIn = totalBorrowed + bonus + salaryCashContribution + loanIn + collected + oldRecovered;
+            const cashOut = expenses + fixedPaid + lentOut + paid;
+            return cashIn - cashOut;
+        }
+
+        function getPreviousMonthKey(ym) {
+            const earlier = Object.keys(rootState.months).filter(k => k < ym).sort();
+            return earlier.length ? earlier[earlier.length - 1] : null;
+        }
+
+        function isOpeningBalanceAuto(ym) {
+            const m = rootState.months[ym];
+            return !!m && m.openingBalanceAuto === true && !!getPreviousMonthKey(ym);
+        }
+
+        function getEffectiveOpeningBalance(ym) {
+            const sorted = Object.keys(rootState.months).filter(k => k <= ym).sort();
+            let closing = null;
+            for (const key of sorted) {
+                const m = rootState.months[key];
+                const opening = (closing !== null && m.openingBalanceAuto === true)
+                    ? closing
+                    : (parseFloat(m.openingBalance) || 0);
+                if (key === ym) return Math.round(opening * 100) / 100;
+                closing = opening + computeMonthNetCashFlow(m);
+            }
+            return 0;
+        }
+
         function renderMonthSelector() {
             const selector = document.getElementById('monthSelector');
             const sortedKeys = Object.keys(rootState.months).sort();
@@ -2009,6 +2067,9 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
             if (!targetYm) return;
 
             if (rootState.months[targetYm]) {
+                if (document.getElementById('carryOverBalanceCheck').checked) {
+                    rootState.months[targetYm].openingBalanceAuto = true;
+                }
                 closeNewMonthModal();
                 switchMonth(targetYm);
                 showToast(`تم الانتقال إلى ${formatMonthLabel(targetYm)}`);
@@ -2023,7 +2084,10 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
 
             const newMonth = createEmptyMonth(targetYm);
             if (carryBalance) {
-                newMonth.openingBalance = Math.round(currentCashInHand * 100) / 100;
+                newMonth.openingBalanceAuto = true;
+            } else {
+                newMonth.openingBalanceAuto = false;
+                newMonth.openingBalance = 0;
             }
             if (copyFixed) {
                 newMonth.fixedCommitments = (prevData.fixedCommitments || []).map((fc, idx) => ({
@@ -2068,7 +2132,7 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
             const mData = getActiveMonthData();
 
             if (editBox.classList.contains('hidden')) {
-                input.value = mData.openingBalance || 0;
+                input.value = getEffectiveOpeningBalance(rootState.activeMonth);
                 viewEl.classList.add('hidden');
                 editBox.classList.remove('hidden');
                 input.focus();
@@ -2083,10 +2147,22 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
             const input = document.getElementById('openingBalanceInput');
             const mData = getActiveMonthData();
             mData.openingBalance = parseFloat(input.value) || 0;
+            mData.openingBalanceAuto = false;
             saveState();
             toggleOpeningBalanceEdit();
             updateDashboard();
             showToast('تم تحديث رصيد أول المدة');
+        }
+
+        function resetOpeningBalanceToAuto() {
+            const mData = getActiveMonthData();
+            mData.openingBalanceAuto = true;
+            saveState();
+            toggleOpeningBalanceEdit();
+            updateDashboard();
+            showToast(getPreviousMonthKey(rootState.activeMonth)
+                ? 'رصيد أول الشهر بقى بيترحّل تلقائياً'
+                : 'مفيش شهر قبله يترحّل منه');
         }
 
         function syncInputsFromActiveMonth() {
@@ -2210,19 +2286,7 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
             item.date = newDate;
             item.note = newNote;
 
-            for (const settlement of settlements) {
-                settlement.amount = newAmount;
-                settlement.desc = (newType === 'receivable' ? 'استرداد من ' : 'سداد إلى ') + (newPersonName || newDesc);
-            }
-            // النسخ المرحّلة القديمة تمثل الدين نفسه وليست دينًا إضافيًا.
-            if (oldType === 'receivable' || oldType === 'payable') {
-                Object.values(rootState.months || {}).forEach(m => (m.transactions || []).forEach(copy => {
-                    if (copy !== tx && copy.carriedOver && String(copy.originalId || copy.id) === oldReference) {
-                        copy.type = newType; copy.amount = newAmount; copy.desc = newDesc;
-                        copy.personName = newPersonName; copy.expectedReturn = newExpectedReturn;
-                    }
-                }));
-            }
+            const sourceYm = rootState.activeMonth;
             const targetYm = newDate.slice(0, 7);
             if (targetYm !== sourceYm) {
                 if (!rootState.months[targetYm]) {
@@ -2799,8 +2863,22 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
                 delete tx.recoveredDate;
             }
 
+            for (const settlement of settlements) {
+                settlement.amount = newAmount;
+                settlement.desc = (newType === 'receivable' ? 'استرداد من ' : 'سداد إلى ') + (newPersonName || newDesc);
+            }
+            // النسخ المرحّلة القديمة تمثل الدين نفسه وليست دينًا إضافيًا.
+            if (oldType === 'receivable' || oldType === 'payable') {
+                Object.values(rootState.months || {}).forEach(m => (m.transactions || []).forEach(copy => {
+                    if (copy !== tx && copy.carriedOver && String(copy.originalId || copy.id) === oldReference) {
+                        copy.type = newType; copy.amount = newAmount; copy.desc = newDesc;
+                        copy.personName = newPersonName; copy.expectedReturn = newExpectedReturn;
+                    }
+                }));
+            }
+
             const targetYm = newDate.slice(0, 7);
-            if (targetYm !== rootState.activeMonth) {
+            if (targetYm !== sourceYm) {
                 if (!rootState.months[targetYm]) {
                     rootState.months[targetYm] = createEmptyMonth(targetYm);
                 }
@@ -3003,7 +3081,9 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
                 }
             });
 
-            const openingBalance = parseFloat(mData.openingBalance) || 0;
+            const openingBalance = getEffectiveOpeningBalance(rootState.activeMonth);
+            const openingAuto = isOpeningBalanceAuto(rootState.activeMonth);
+            if (openingAuto) mData.openingBalance = openingBalance;
 
             // تدفقات الكاش: أي بونص يزيد المتاح فورًا، وأي مصروف يخصمه.
             // القروض وتسويات الديون تغير السيولة فقط، ولا تُحسب دخلًا مكتسبًا أو استهلاكًا.
@@ -3026,6 +3106,12 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
             const safeBorrowingLimit = monthlySalary - absenceDeduction - totalBorrowed - fixedUnpaidReservedTotal;
 
             document.getElementById('openingBalanceDisplay').textContent = `${formatCurrency(openingBalance)} ج.م`;
+            const modeHint = document.getElementById('openingBalanceModeHint');
+            if (modeHint) modeHint.textContent = openingAuto
+                ? `مترحّل تلقائياً من ${formatMonthLabel(getPreviousMonthKey(rootState.activeMonth))}`
+                : '';
+            const autoBtn = document.getElementById('openingBalanceAutoBtn');
+            if (autoBtn) autoBtn.classList.toggle('hidden', openingAuto || !getPreviousMonthKey(rootState.activeMonth));
             document.getElementById('bonusIncomeSubDisplay').textContent = `+${formatCurrency(bonusIncomeTotal)} ج.م`;
 
             const cashEl = document.getElementById('cashInHandDisplay');
@@ -3392,7 +3478,7 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
 
             let csv = '\uFEFF';
             csv += `الشهر,${formatMonthLabel(ym)}\n`;
-            csv += `رصيد أول المدة,${mData.openingBalance || 0}\n`;
+            csv += `رصيد أول المدة,${getEffectiveOpeningBalance(ym)}\n`;
             csv += `الراتب الشهري الأساسي,${monthlySalary}\n`;
             csv += `حالة صرف الراتب,${mData.salaryReceived ? 'تم الصرف للكاش' : 'مستحق آخر الشهر'}\n`;
             csv += `أيام الغياب,${deductionDays}\n`;
