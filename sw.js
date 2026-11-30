@@ -1,4 +1,4 @@
-const CACHE = 'mahfazet-messi-v13';
+const CACHE = 'mahfazet-messi-v14';
 const SHELL = ['./', './index.html', './manifest.json', './wallet.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)));

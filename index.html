@@ -538,13 +538,17 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
 <div id="mzLockBox">
 <h2>محفظتي مقفولة</h2>
 <p id="mzLockMsg">اكتب الرقم السري</p>
+<button type="button" id="mzLockBioBig" hidden onclick="mzBioUnlock()" aria-label="افتح بالبصمة"><svg viewBox="0 0 24 24" width="46" height="46" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg><span>افتح بالبصمة</span></button>
+<div id="mzLockPinArea">
 <div id="mzLockDots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div class="mz-pad">
 <button type="button" onclick="mzLockKey('1')">1</button><button type="button" onclick="mzLockKey('2')">2</button><button type="button" onclick="mzLockKey('3')">3</button>
 <button type="button" onclick="mzLockKey('4')">4</button><button type="button" onclick="mzLockKey('5')">5</button><button type="button" onclick="mzLockKey('6')">6</button>
 <button type="button" onclick="mzLockKey('7')">7</button><button type="button" onclick="mzLockKey('8')">8</button><button type="button" onclick="mzLockKey('9')">9</button>
-<button type="button" class="mz-pad-ghost" id="mzLockBio" hidden onclick="mzBioUnlock()">البصمة</button><button type="button" onclick="mzLockKey('0')">0</button><button type="button" class="mz-pad-ghost" onclick="mzLockKey('del')" aria-label="مسح رقم">مسح</button>
+<span></span><button type="button" onclick="mzLockKey('0')">0</button><button type="button" class="mz-pad-ghost" onclick="mzLockKey('del')" aria-label="مسح رقم">مسح</button>
 </div>
+</div>
+<button type="button" id="mzLockUsePin" hidden onclick="mzShowPinArea()">استخدم الرقم السري</button>
 <button type="button" id="mzLockForgot" onclick="mzForgotPin()">نسيت الرقم؟</button>
 </div>
 </div>
@@ -612,6 +616,12 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
 <!-- المحتوى الرئيسي -->
 <main class="max-w-7xl mx-auto px-4 sm:px-6 pt-6 space-y-6" id="appMain">
 <!-- 1. البطاقات الرئيسية الأربعة (Summary Cards) -->
+<section class="mz-today hidden" data-mobile-screen="home" id="mzTodaySection" aria-live="polite">
+<button type="button" class="mz-today-btn" onclick="mzGo('analytics','mzAnalytics')">
+<span class="mz-today-text"><span class="mz-today-label">مسموحلك تصرف النهارده</span><small id="mzTodaySub"></small></span>
+<strong id="mzTodayNum">0 ج.م</strong>
+</button>
+</section>
 <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" data-mobile-screen="home">
 <!-- بطاقة 1: رصيد أول المدة (المرحّل من الشهر السابق) -->
 <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between" id="homeOpeningCard">
@@ -4112,6 +4122,33 @@ html.dark .mz-cal-d.mz-l1{background:#3e3460}html.dark .mz-cal-d.mz-l2{backgroun
 .mz-spark{display:flex;align-items:flex-end;gap:2px;height:28px}
 .mz-spark span{width:6px;border-radius:2px}
 .mz-cat-val{text-align:left;min-width:92px}.mz-cat-val b{display:block;font-size:13px;font-weight:800}.mz-cat-val small{font-size:11px;color:var(--mz-muted)}
+/* مسموحلك النهارده */
+.mz-today{margin:0}
+.mz-today-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-radius:18px;background:var(--mz-soft);border:1px solid var(--mz-line);color:var(--mz-ink);text-align:start}
+.mz-today-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.mz-today-label{font-size:13px;font-weight:800}
+#mzTodaySub{font-size:11.5px;color:var(--mz-muted);font-weight:700}
+#mzTodayNum{font-size:30px;font-weight:900;letter-spacing:-.6px;white-space:nowrap;color:var(--mz-good)}
+#mzTodayNum.mz-today-bad{color:var(--mz-bad)}
+.mz-today-btn:focus-visible{outline:2px solid var(--mz-accent);outline-offset:2px}
+/* سلايدر الرئيسية */
+#appMain #mzSlider{min-width:0;margin:0!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;min-height:0!important}
+#appMain #mzSlider.mobile-screen-active{display:block!important}
+#appMain #mzSlider>#mzSliderTrack,#appMain #mzSlider>#mzSliderDots{background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important;min-height:0!important;border-radius:0!important;grid-column:auto!important;grid-row:auto!important}
+#appMain #mzOpeningPlaceholder{display:none!important}
+#mzSliderTrack{list-style:none;margin:0;padding:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;gap:10px;-webkit-overflow-scrolling:touch}
+#mzSliderTrack::-webkit-scrollbar{display:none}
+#mzSlider .mz-slide{flex:0 0 100%;scroll-snap-align:start;min-width:0;display:flex;gap:10px}
+#mzSlider .mz-slide>*{flex:1 1 0;min-width:0}
+#appMain #mzSlider #homeFlowStats,#appMain #mzSlider #actualConsumptionCard,#appMain #mzSlider #safeBorrowingCard,#appMain #mzSlider #homeOpeningCard{margin:0!important;grid-column:auto!important;grid-row:auto!important;order:0!important;border:1px solid var(--mz-line)!important;border-radius:16px!important;background:var(--mz-card)!important;padding:14px!important;box-shadow:none!important;min-height:104px!important;height:auto!important}
+#appMain #mzSlider #homeFlowStats{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;align-items:center;gap:6px!important}
+#appMain #mzSlider #homeOpeningCard{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important}
+#appMain #mzSlider #homeOpeningCard>.my-2\.5{margin:0!important}
+#appMain #mzSlider #actualConsumptionCard>div:last-child,#appMain #mzSlider #safeBorrowingCard>div:last-child{display:none!important}
+#mzSliderDots{display:flex;justify-content:center;gap:6px;margin-top:8px}
+#mzSliderDots button{width:7px;height:7px;border-radius:99px;background:var(--mz-line);padding:0;transition:width .2s}
+#mzSliderDots button.on{width:18px;background:var(--mz-accent)}
+@media (prefers-reduced-motion:reduce){#mzSliderDots button{transition:none}}
 /* القفل */
 #mzLock{position:fixed;inset:0;z-index:9999;background:#f4f0fb;display:flex;align-items:center;justify-content:center;font-family:'Cairo',sans-serif}
 html.dark #mzLock{background:#17131f}
@@ -4126,6 +4163,9 @@ body.mz-locked{overflow:hidden}
 .mz-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .mz-pad button{height:62px;border-radius:50%;font-size:22px;font-weight:700;background:var(--mz-card);color:var(--mz-ink);border:1px solid var(--mz-line);aspect-ratio:1;justify-self:center;width:62px}
 .mz-pad button.mz-pad-ghost{background:transparent;border:0;font-size:14px;font-weight:800;color:var(--mz-accent)}
+#mzLockBioBig{display:flex;flex-direction:column;align-items:center;gap:8px;margin:22px auto 6px;padding:22px 26px;border-radius:24px;background:var(--mz-card);border:1px solid var(--mz-line);color:var(--mz-accent);font-weight:800;font-size:14px}
+#mzLockBioBig[hidden],#mzLockPinArea[hidden],#mzLockUsePin[hidden]{display:none}
+#mzLockUsePin{display:block;margin:14px auto 0;font-size:13px;font-weight:800;color:var(--mz-accent)}
 #mzLockForgot{margin-top:18px;font-size:12px;color:var(--mz-muted);text-decoration:underline}
 .mz-shake{animation:mzShake .35s}
 @keyframes mzShake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
@@ -4137,6 +4177,8 @@ body.mz-locked{overflow:hidden}
 #mzLockSettings button.mz-danger{color:var(--mz-bad)}
 @media(max-width:767px){
   #appMain section.mz-section.mobile-screen-active{display:block!important}
+  #appMain #mzTodaySection.mobile-screen-active:not(.hidden){display:block!important}
+  #appMain #mzTodaySection.hidden{display:none!important}
   .mz-section{border:0;background:transparent;padding:10px 0}
   .mz-hero-num{font-size:40px}
 }
@@ -4809,6 +4851,7 @@ body.mz-locked{overflow:hidden}
                 const forecast = dayIndex < 2 && varSoFar === 0 ? 'التوقع هيظهر بعد ما تسجل مصاريف كام يوم'
                     : projected >= 0 ? `لو كملت بنفس معدلك (${mzMoney0(avgDaily)} في اليوم) هيفضلك <b class="mz-pos">${mzMoney0(projected)}</b> بعد القبض`
                     : `لو كملت بنفس معدلك (${mzMoney0(avgDaily)} في اليوم) هتصرف أكتر من مرتبك بـ <b class="mz-neg">${mzMoney0(Math.abs(projected))}</b>`;
+                mzRenderToday(true, big, bigCls, base <= 0 ? 'الكاش والمرتب مش مغطيين المحجوز' : leftToday < 0 ? `عدّيت حد النهارده (${mzMoney0(daily)})` : `حدك ${mzMoney0(daily)} في اليوم · فاضل ${mzCount(daysLeft, 'يوم', 'يومين', 'أيام', 'يوم')}`);
                 hero.innerHTML = `
                     <span class="mz-hero-label">مسموحلك تصرف النهارده</span>
                     <strong class="mz-hero-num ${bigCls}">${big}</strong>
@@ -4817,6 +4860,7 @@ body.mz-locked{overflow:hidden}
                     <p class="mz-hero-fore">${forecast}</p>
                     <p class="mz-hero-note">محسوب من الكاش ${mzMoney0(cash)}${salaryLeft > 0 ? ` + الباقي من المرتب ${mzMoney0(salaryLeft)}` : ''}${reserved > 0 ? `، بعد ما شلنا ${mzMoney0(reserved)} للالتزامات اللي لسه ما اتدفعتش${goalsReserve > 0 ? ' والتحويش' : ''}` : ''}</p>`;
             } else {
+                mzRenderToday(false);
                 const s = mzMonthSummary(ym);
                 const saved = s.income - s.consumption;
                 hero.innerHTML = today < start
@@ -4929,11 +4973,67 @@ body.mz-locked{overflow:hidden}
                 </div>`;
             }).join('') : '<p class="mz-empty">مفيش مصاريف مسجلة لسه</p>';
         }
+        function mzRenderToday(show, big, cls, sub) {
+            const sec = document.getElementById('mzTodaySection'); if (!sec) return;
+            sec.classList.toggle('hidden', !show);
+            if (!show) return;
+            const num = document.getElementById('mzTodayNum');
+            num.textContent = big; num.className = cls ? 'mz-today-bad' : '';
+            document.getElementById('mzTodaySub').textContent = sub;
+        }
         function mzOpenDay(ds) {
             filterBySpecificDate(ds);
             mzGo('activity', 'transactionsListContainer');
             if (mzIsMobile()) requestAnimationFrame(() => document.getElementById('transactionsListContainer')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
         }
+
+        // ---------- سلايدر الرئيسية على الموبايل ----------
+        let mzSliderOn = false;
+        const mzSliderParts = ['homeFlowStats', 'actualConsumptionCard', 'safeBorrowingCard', 'homeOpeningCard'];
+        function mzSetupSlider() {
+            const mobile = mzIsMobile();
+            const hero = document.getElementById('homeHeroCard');
+            if (!hero) return;
+            if (mobile && !mzSliderOn) {
+                // السلايدر قسم لوحده بعد الكروت، عشان ترتيب الكروت الأصلي (والاستايل المبني عليه) ما يتغيرش
+                const homeGrid = hero.parentNode;
+                const slider = document.createElement('section');
+                slider.id = 'mzSlider';
+                slider.dataset.mobileScreen = 'home';
+                if (typeof mobileActiveScreen === 'undefined' || mobileActiveScreen === 'home') slider.classList.add('mobile-screen-active');
+                slider.setAttribute('aria-label', 'ملخص الشهر');
+                // ul/li/nav بدل div: عشان قواعد الاستايل القديمة اللي على div جوه الرئيسية ما تمسكش السلايدر
+                slider.innerHTML = '<ul id="mzSliderTrack"><li class="mz-slide" data-i="0"></li><li class="mz-slide mz-slide-2" data-i="1"></li><li class="mz-slide" data-i="2"></li></ul><nav id="mzSliderDots" aria-label="صفحات الملخص"><button type="button" aria-label="حركة الشهر" class="on"></button><button type="button" aria-label="المصاريف والاستلاف"></button><button type="button" aria-label="رصيد أول الشهر"></button></nav>';
+                mzSliderParts.forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) { const mk = document.createComment(`mz:${id}`); mk.mzMarker = id; el.parentNode.insertBefore(mk, el); }
+                });
+                const ph = document.createElement('div'); ph.id = 'mzOpeningPlaceholder'; ph.setAttribute('aria-hidden', 'true');
+                document.getElementById('homeOpeningCard').before(ph);
+                homeGrid.after(slider);
+                const slides = slider.querySelectorAll('.mz-slide');
+                slides[0].appendChild(document.getElementById('homeFlowStats'));
+                slides[1].append(document.getElementById('actualConsumptionCard'), document.getElementById('safeBorrowingCard'));
+                slides[2].appendChild(document.getElementById('homeOpeningCard'));
+                const track = document.getElementById('mzSliderTrack'), dots = slider.querySelectorAll('#mzSliderDots button');
+                const sync = () => {
+                    const w = track.clientWidth || 1;
+                    const i = Math.round(Math.abs(track.scrollLeft) / w);
+                    dots.forEach((d, k) => d.classList.toggle('on', k === i));
+                };
+                track.addEventListener('scroll', () => requestAnimationFrame(sync), { passive: true });
+                dots.forEach((d, k) => d.addEventListener('click', () => track.scrollTo({ left: slides[k].offsetLeft - slides[0].offsetLeft, behavior: 'smooth' })));
+                mzSliderOn = true;
+            } else if (!mobile && mzSliderOn) {
+                const walker = document.createTreeWalker(document.getElementById('appMain'), NodeFilter.SHOW_COMMENT);
+                const marks = []; while (walker.nextNode()) if (walker.currentNode.mzMarker) marks.push(walker.currentNode);
+                marks.forEach(mk => { const el = document.getElementById(mk.mzMarker); if (el) mk.parentNode.insertBefore(el, mk); mk.remove(); });
+                document.getElementById('mzSlider')?.remove();
+                document.getElementById('mzOpeningPlaceholder')?.remove();
+                mzSliderOn = false;
+            }
+        }
+        window.matchMedia('(max-width:767px)').addEventListener('change', mzSetupSlider);
 
         // ---------- قفل التطبيق: رقم سري + بصمة ----------
         const MZ_LOCK_KEY = 'mahfazty_lock_v1';
@@ -4950,9 +5050,17 @@ body.mz-locked{overflow:hidden}
             if (!cfg || !el) return;
             mzUnlocked = false; mzPinEntry = ''; mzUpdateDots();
             el.hidden = false; document.body.classList.add('mz-locked');
-            document.getElementById('mzLockBio').hidden = !cfg.cred;
+            const bioFirst = !!cfg.cred;
+            document.getElementById('mzLockBioBig').hidden = !bioFirst;
+            document.getElementById('mzLockPinArea').hidden = bioFirst;
+            document.getElementById('mzLockUsePin').hidden = !(bioFirst && cfg.hash);
+            document.getElementById('mzLockMsg').textContent = bioFirst ? 'افتح بالبصمة' : 'اكتب الرقم السري';
+            if (bioFirst) setTimeout(mzBioUnlock, 250);
+        }
+        function mzShowPinArea() {
+            document.getElementById('mzLockPinArea').hidden = false;
+            document.getElementById('mzLockUsePin').hidden = true;
             document.getElementById('mzLockMsg').textContent = 'اكتب الرقم السري';
-            if (cfg.cred) setTimeout(mzBioUnlock, 250);
         }
         function mzHideLock() {
             const el = document.getElementById('mzLock'); if (el) el.hidden = true;
@@ -4989,7 +5097,7 @@ body.mz-locked{overflow:hidden}
                     userVerification: 'required', timeout: 60000
                 } });
                 mzHideLock();
-            } catch (e) { document.getElementById('mzLockMsg').textContent = 'البصمة ما اشتغلتش، اكتب الرقم السري'; }
+            } catch (e) { document.getElementById('mzLockMsg').textContent = cfg.hash ? 'البصمة ما اشتغلتش. دوس عليها تاني أو استخدم الرقم السري' : 'البصمة ما اشتغلتش. دوس عليها تاني'; }
         }
         function mzForgotPin() {
             if (!confirm('هيتمسح القفل وبيانات الجهاز ده، وبعدها البيانات هتنزل تاني من السحابة. أي تعديل ما اترفعش للسحابة هيضيع. تكمل؟')) return;
@@ -5003,18 +5111,24 @@ body.mz-locked{overflow:hidden}
         async function mzOpenLockSettings() {
             const cfg = mzLockCfg(), box = document.getElementById('mzLockSettingsBody');
             const bio = await mzBioAvailable();
-            box.innerHTML = !cfg ? `
-                <p class="mz-small">الرقم السري بيتحفظ على الجهاز ده بس، ومحدش يقدر يفتح التطبيق من غيره.</p>
+            const pinForm = (title) => `
+                <p class="mz-small">${title}</p>
                 <input id="mzPin1" type="password" inputmode="numeric" maxlength="4" placeholder="رقم من 4 أرقام" autocomplete="new-password">
                 <input id="mzPin2" type="password" inputmode="numeric" maxlength="4" placeholder="اكتبه تاني" autocomplete="new-password">
-                <button type="button" class="mz-primary" onclick="mzSetPin()">فعّل القفل</button>`
-                : `
-                <p class="mz-small">القفل شغال${cfg.cred ? ' بالرقم والبصمة' : ' بالرقم السري'}. بيقفل لما تفتح التطبيق أو ترجعله بعد دقيقة.</p>
-                ${bio ? (cfg.cred ? `<button type="button" onclick="mzToggleBio(false)">إلغاء البصمة</button>` : `<button type="button" class="mz-primary" onclick="mzToggleBio(true)">فعّل البصمة</button>`) : '<p class="mz-small">الجهاز ده مش بيدعم البصمة من المتصفح.</p>'}
-                <input id="mzPinCur" type="password" inputmode="numeric" maxlength="4" placeholder="الرقم الحالي (للتغيير أو الإلغاء)" autocomplete="current-password">
-                <input id="mzPin1" type="password" inputmode="numeric" maxlength="4" placeholder="رقم جديد" autocomplete="new-password">
-                <button type="button" onclick="mzChangePin()">غيّر الرقم</button>
-                <button type="button" class="mz-danger" onclick="mzDisableLock()">إلغاء القفل</button>`;
+                <button type="button" onclick="mzSetPin()">${cfg ? 'احفظ الرقم الاحتياطي' : 'فعّل القفل بالرقم'}</button>`;
+            if (!cfg) {
+                box.innerHTML = bio
+                    ? `<p class="mz-small">التطبيق هيتقفل بالبصمة لما تفتحه أو ترجعله بعد دقيقة. القفل على الجهاز ده بس.</p>
+                       <button type="button" class="mz-primary" onclick="mzEnableBioLock()">فعّل القفل بالبصمة</button>`
+                    : `<p class="mz-small">الجهاز أو المتصفح ده مش بيدعم البصمة، فهيتقفل برقم سري.</p>${pinForm('')}`;
+            } else {
+                box.innerHTML = `
+                    <p class="mz-small">القفل شغال ${cfg.cred ? 'بالبصمة' : 'بالرقم السري'}${cfg.cred && cfg.hash ? '، ومعاها رقم احتياطي' : ''}.</p>
+                    ${!cfg.cred && bio ? `<button type="button" class="mz-primary" onclick="mzEnableBioLock()">خليه بالبصمة</button>` : ''}
+                    ${cfg.cred && !cfg.hash ? pinForm('ممكن تضيف رقم سري احتياطي لو البصمة ما اشتغلتش.') : ''}
+                    ${!cfg.cred ? `<input id="mzPinCur" type="password" inputmode="numeric" maxlength="4" placeholder="الرقم الحالي" autocomplete="current-password">` : ''}
+                    <button type="button" class="mz-danger" onclick="mzDisableLock()">إلغاء القفل</button>`;
+            }
             document.getElementById('mzLockSettings').classList.remove('hidden');
         }
         function mzCloseLockSettings() { document.getElementById('mzLockSettings').classList.add('hidden'); }
@@ -5024,9 +5138,37 @@ body.mz-locked{overflow:hidden}
             const a = mzPinNorm(document.getElementById('mzPin1').value), b = mzPinNorm(document.getElementById('mzPin2').value);
             if (!mzPinOk(a)) { showToast('الرقم لازم يكون 4 أرقام', 'error'); return; }
             if (a !== b) { showToast('الرقمين مش زي بعض', 'error'); return; }
-            const salt = mzB64(crypto.getRandomValues(new Uint8Array(16)));
-            localStorage.setItem(MZ_LOCK_KEY, JSON.stringify({ salt, hash: await mzHash(a, salt) }));
-            showToast('القفل اتفعل'); mzOpenLockSettings();
+            const cfg = mzLockCfg() || {};
+            cfg.salt = mzB64(crypto.getRandomValues(new Uint8Array(16)));
+            cfg.hash = await mzHash(a, cfg.salt);
+            localStorage.setItem(MZ_LOCK_KEY, JSON.stringify(cfg));
+            showToast(cfg.cred ? 'الرقم الاحتياطي اتحفظ' : 'القفل اتفعل'); mzOpenLockSettings();
+        }
+        async function mzCreateCred() {
+            const cred = await navigator.credentials.create({ publicKey: {
+                challenge: crypto.getRandomValues(new Uint8Array(32)),
+                rp: { name: 'محفظتي' },
+                user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'mahfazty', displayName: 'محفظتي' },
+                pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+                authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' },
+                timeout: 60000
+            } });
+            return mzB64(cred.rawId);
+        }
+        async function mzEnableBioLock() {
+            try {
+                const cfg = mzLockCfg() || {};
+                cfg.cred = await mzCreateCred();
+                localStorage.setItem(MZ_LOCK_KEY, JSON.stringify(cfg));
+                showToast('القفل بالبصمة اتفعل'); mzOpenLockSettings();
+            } catch (e) { showToast('البصمة ما اتسجلتش. جرب تاني', 'error'); }
+        }
+        async function mzBioVerify() {
+            const cfg = mzLockCfg(); if (!cfg || !cfg.cred) return false;
+            try {
+                await navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), allowCredentials: [{ type: 'public-key', id: mzFromB64(cfg.cred) }], userVerification: 'required', timeout: 60000 } });
+                return true;
+            } catch (e) { return false; }
         }
         async function mzCheckCur() {
             const cfg = mzLockCfg(), cur = mzPinNorm(document.getElementById('mzPinCur')?.value || '');
@@ -5040,7 +5182,9 @@ body.mz-locked{overflow:hidden}
             localStorage.setItem(MZ_LOCK_KEY, JSON.stringify(cfg)); showToast('الرقم اتغير'); mzOpenLockSettings();
         }
         async function mzDisableLock() {
-            if (!(await mzCheckCur())) { showToast('اكتب الرقم الحالي الأول', 'error'); return; }
+            const cfg = mzLockCfg();
+            const ok = cfg && cfg.cred ? await mzBioVerify() : await mzCheckCur();
+            if (!ok) { showToast(cfg && cfg.cred ? 'لازم تأكد بالبصمة الأول' : 'اكتب الرقم الحالي الأول', 'error'); return; }
             localStorage.removeItem(MZ_LOCK_KEY); showToast('القفل اتلغى'); mzOpenLockSettings();
         }
         async function mzToggleBio(on) {
@@ -5061,6 +5205,8 @@ body.mz-locked{overflow:hidden}
         }
 
         window.addEventListener('DOMContentLoaded', () => {
+            mzSetupSlider();
+            if (mzLockCfg()) mzShowLock();
             mzFillWalletSelects();
             mzPrefillPlanForms();
             const q = document.getElementById('mzQuickInput');
