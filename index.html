@@ -31,8 +31,7 @@
             }
         };
     </script>
-<!-- Chart.js للرسوم البيانية -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
 <!-- Lucide Icons -->
 <script src="https://unpkg.com/lucide@latest"></script>
 <script>
@@ -535,6 +534,21 @@ html.dark .budget-salary-grid>div{border-color:#514D5E}
 html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!important}
 </style></head>
 <body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200 pb-14">
+<div id="mzLock" hidden role="dialog" aria-modal="true" aria-label="قفل المحفظة">
+<div id="mzLockBox">
+<h2>محفظتي مقفولة</h2>
+<p id="mzLockMsg">اكتب الرقم السري</p>
+<div id="mzLockDots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<div class="mz-pad">
+<button type="button" onclick="mzLockKey('1')">1</button><button type="button" onclick="mzLockKey('2')">2</button><button type="button" onclick="mzLockKey('3')">3</button>
+<button type="button" onclick="mzLockKey('4')">4</button><button type="button" onclick="mzLockKey('5')">5</button><button type="button" onclick="mzLockKey('6')">6</button>
+<button type="button" onclick="mzLockKey('7')">7</button><button type="button" onclick="mzLockKey('8')">8</button><button type="button" onclick="mzLockKey('9')">9</button>
+<button type="button" class="mz-pad-ghost" id="mzLockBio" hidden onclick="mzBioUnlock()">البصمة</button><button type="button" onclick="mzLockKey('0')">0</button><button type="button" class="mz-pad-ghost" onclick="mzLockKey('del')" aria-label="مسح رقم">مسح</button>
+</div>
+<button type="button" id="mzLockForgot" onclick="mzForgotPin()">نسيت الرقم؟</button>
+</div>
+</div>
+<script>try{if(localStorage.getItem('mahfazty_lock_v1')){document.getElementById('mzLock').hidden=false;document.body.classList.add('mz-locked');}}catch(e){}</script>
 <!-- إشعار عائم (Toast Container) -->
 <div class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-11/12 max-w-md" id="toastContainer"></div>
 <!-- الشريط العلوي (Navbar) -->
@@ -634,6 +648,7 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
 <div class="my-2.5">
 <div class="text-2xl sm:text-3xl font-black tracking-tight" id="cashInHandDisplay">0 ج.م</div>
 <p class="text-[11px] text-indigo-200 mt-1" id="cashInHandStatusHint">الراتب مستحق آخر الشهر (لم يُصرف بعد)</p>
+<div class="mz-chips" id="mzWalletChips" aria-label="رصيد كل محفظة"></div>
 </div>
 
 </div><div aria-label="الدخل والخارج وصافي حركة الشهر" class="grid grid-cols-3 gap-2 home-flow-stats" id="homeFlowStats">
@@ -883,6 +898,7 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
 </form>
 <!-- بطاقات الالتزامات الثابتة -->
 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5" id="fixedCommitmentsGrid"></div>
+<div class="hidden" id="mzAutoObligations"></div>
 </section>
 <!-- 4. تسجيل الحركات اليومية + الرسوم البيانية وتحليل الاستهلاك -->
 <section class="mobile-mixed grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -895,6 +911,11 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
 <div>
 <h2 class="font-extrabold text-base text-slate-900 dark:text-white">حركة جديدة</h2>
 </div>
+</div>
+<div class="mz-quick" id="mzQuick">
+<label for="mzQuickInput">سجّل في سطر واحد</label>
+<div class="mz-quick-row"><input id="mzQuickInput" type="text" enterkeyhint="done" autocomplete="off" placeholder="مثلاً: غدا 150" aria-describedby="mzQuickPreview"/><button id="mzQuickSave" type="button" onclick="mzQuickSave()">سجّل</button></div>
+<div class="mz-quick-preview" id="mzQuickPreview" aria-live="polite"></div>
 </div>
 <form class="space-y-4" autocomplete="off" id="transactionForm" onsubmit="addTransaction(event)">
 <!-- نوع الحركة -->
@@ -968,6 +989,10 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
 <input class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none text-xs font-bold" id="txDateInput" onchange="updateSelectedDayBadge()" required="" type="date"/>
 </div>
 </div>
+<div>
+<label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1" for="txWalletInput">المحفظة</label>
+<select id="txWalletInput" class="mz-wallet-select w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none text-xs font-bold"></select>
+</div>
 <!-- حقول إضافية عند اختيار "فلوس سلفتها لحد بره" -->
 <div class="hidden p-3.5 rounded-2xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200/80 dark:border-sky-800/60 space-y-3" id="receivableExtraFields">
 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -991,32 +1016,13 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
 </form>
 </div>
 <!-- لوحة الرسوم البيانية وتحليل أكثر البنود استهلاكاً (7 أعمدة) -->
-<div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between space-y-5" data-mobile-screen="analytics">
-<div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
-<div class="flex items-center gap-2.5">
-<div class="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center">
-<i class="w-5 h-5" data-lucide="pie-chart"></i>
-</div>
-<div>
-<h2 class="font-extrabold text-base text-slate-900 dark:text-white">تحليل المصاريف</h2>
-</div>
-</div>
-<span class="text-xs font-bold px-3 py-1 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300" id="topCategoryBadge">
-                        لا يوجد استهلاك مسجل بعد
-                    </span>
-</div>
-<div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center my-auto">
-<!-- الرسم البياني -->
-<div class="md:col-span-5 relative h-56 flex items-center justify-center">
-<canvas id="expensesChart"></canvas>
-<div class="hidden absolute inset-0 flex flex-col items-center justify-center text-center p-4" id="emptyChartPlaceholder">
-<i class="w-8 h-8 text-slate-300 dark:text-slate-600 mb-2" data-lucide="bar-chart-3"></i>
-<span class="text-xs text-slate-400">سجل مصاريفك اليومية أو سدد التزاماً ثابتاً لعرض الرسم البياني</span>
-</div>
-</div>
-<!-- ترتيب أكثر التصنيفات استهلاكاً -->
-<div class="md:col-span-7 space-y-3" id="topCategoriesList"></div>
-</div>
+<div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm" data-mobile-screen="analytics" id="mzAnalytics">
+<div class="mz-ana-head"><h2>تحليل الشهر</h2><span id="mzCycleLabel"></span></div>
+<div class="mz-hero" id="mzHero" aria-live="polite"></div>
+<div class="mz-block"><h3>ملاحظات الشهر</h3><ul id="mzInsights"></ul></div>
+<div class="mz-block"><h3>تقويم الصرف</h3><div id="mzHeatmap"></div><p id="mzWeekday"></p></div>
+<div class="mz-block"><h3>الدخل راح فين</h3><div id="mzSplit"></div><div id="mzSavingTrend"></div></div>
+<div class="mz-block"><h3>التصنيفات آخر 6 شهور</h3><div id="mzCatTrends"></div></div>
 </div>
 </section>
 <section class="mobile-home-actions hidden" data-mobile-screen="home">
@@ -1130,14 +1136,76 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
 <div class="space-y-3" id="budgetCategoriesList"></div>
 <p class="text-[11px] text-slate-500 dark:text-slate-400">المقارنة بالمصاريف اليومية والالتزامات المسددة فقط. السلف والديون مش ضمن الاستهلاك.</p>
 </section>
+<section class="mz-section" data-mobile-screen="plans" id="mzPlansSection">
+<h2>الجمعيات والأقساط والأهداف</h2>
+<p class="mz-lead">بتتخصم من محفظتها لوحدها كل شهر، ومش محتاج تسجلها كل مرة. اللي اتدفع قبل ما تضيفها مش بيتخصم تاني.</p>
+<div class="mz-grid3">
+<div class="mz-block"><h3>الجمعيات</h3><div id="mzGamList"></div>
+<details class="mz-form"><summary>جمعية جديدة</summary>
+<form onsubmit="mzAddGameya(event)">
+<label class="mz-full">اسم الجمعية<input id="mzGamName" placeholder="مثلاً: جمعية الشغل"/></label>
+<label>القسط الشهري<input id="mzGamAmount" inputmode="decimal" placeholder="1000"/></label>
+<label>عدد الشهور<input id="mzGamMonths" inputmode="numeric" placeholder="10"/></label>
+<label>أول شهر<input id="mzGamStart" type="month"/></label>
+<label>دورك كام<input id="mzGamTurn" inputmode="numeric" placeholder="4"/></label>
+<label class="mz-full">بتدفع وتقبض من<select id="mzGamWallet" class="mz-wallet-select"></select></label>
+<button type="submit">إضافة الجمعية</button>
+</form></details></div>
+<div class="mz-block"><h3>الأقساط</h3><div id="mzInstList"></div>
+<details class="mz-form"><summary>قسط جديد</summary>
+<form onsubmit="mzAddInstallment(event)">
+<label class="mz-full">اسم القسط<input id="mzInstName" placeholder="مثلاً: قسط الموبايل"/></label>
+<label>القسط الشهري<input id="mzInstAmount" inputmode="decimal" placeholder="600"/></label>
+<label>عدد الشهور<input id="mzInstMonths" inputmode="numeric" placeholder="12"/></label>
+<label>أول قسط<input id="mzInstStart" type="month"/></label>
+<label>بيتدفع من<select id="mzInstWallet" class="mz-wallet-select"></select></label>
+<button type="submit">إضافة القسط</button>
+</form></details></div>
+<div class="mz-block"><h3>أهداف التوفير</h3><div id="mzGoalList"></div>
+<details class="mz-form"><summary>هدف جديد</summary>
+<form onsubmit="mzAddGoal(event)">
+<label class="mz-full">الهدف<input id="mzGoalName" placeholder="مثلاً: مقدم عربية"/></label>
+<label>المبلغ<input id="mzGoalTarget" inputmode="decimal" placeholder="80000"/></label>
+<label>عايزه إمتى<input id="mzGoalDeadline" type="month"/></label>
+<button type="submit">إضافة الهدف</button>
+</form></details></div>
+</div>
+</section>
+<section class="mz-section" data-mobile-screen="wallets" id="mzWalletsSection">
+<h2>المحافظ</h2>
+<p class="mz-lead">الكاش هو اللي فاضل بعد البنك ومحفظة الموبايل. التحويل بينهم مش بيتحسب صرف.</p>
+<div class="mz-grid3">
+<div class="mz-block"><h3>الأرصدة</h3><div id="mzWalletList"></div></div>
+<div class="mz-block"><h3>تحويل أو سحب</h3>
+<form class="mz-stackform" onsubmit="mzAddTransfer(event)">
+<label>من<select id="mzTrFrom" class="mz-wallet-select"></select></label>
+<label>لـ<select id="mzTrTo" class="mz-wallet-select" data-default="cash"></select></label>
+<label>المبلغ<input id="mzTrAmount" inputmode="decimal" placeholder="0"/></label>
+<label>التاريخ<input id="mzTrDate" type="date"/></label>
+<label class="mz-full">ملاحظة<input id="mzTrNote" placeholder="مثلاً: سحب من المكنة"/></label>
+<button type="submit">سجّل التحويل</button>
+</form></div>
+<div class="mz-block"><h3>ضبط رصيد محفظة</h3>
+<p class="mz-small">اكتب الرصيد الحقيقي للبنك أو محفظة الموبايل، والفرق بيتنقل من الكاش أو ليه.</p>
+<form class="mz-stackform" onsubmit="mzAdjustWallet(event)">
+<label>المحفظة<select id="mzAdjWallet" class="mz-wallet-select" data-noncash="1"></select></label>
+<label>رصيدها الحقيقي<input id="mzAdjAmount" inputmode="decimal" placeholder="0"/></label>
+<button type="submit">اضبط الرصيد</button>
+</form>
+<label class="mz-small" style="display:flex;flex-direction:column;gap:4px;margin-top:14px;font-weight:700">الراتب بينزل على
+<select id="mzSalaryWalletSelect" class="mz-wallet-select" onchange="mzSetSalaryWallet(this.value)" style="padding:9px 11px;border-radius:10px;border:1px solid var(--mz-line);background:var(--mz-soft);font-size:14px;color:var(--mz-ink);font-weight:700"></select></label>
+<p class="mz-small" style="margin-top:8px">دورة الراتب بتبدأ يوم 27، من 27 ديسمبر 2026. الشهور اللي قبلها فضلت زي ما هي.</p>
+</div>
+</div>
+</section>
 <section class="mobile-more-panel" data-mobile-screen="more" id="mobileMoreScreen">
 <h2 class="mobile-more-title">المزيد</h2>
 <p class="mobile-more-subtitle">حساباتك وتقاريرك في مكان واحد</p>
 <div class="mobile-more-list">
 <button onclick="switchMobileScreen('salary')" type="button"><span class="more-list-icon"><i data-lucide="wallet-cards"></i></span><span class="more-list-text"><strong>الراتب والسلف</strong><small>الراتب والغياب والسحوبات</small></span><i class="more-arrow" data-lucide="chevron-left"></i></button>
 <button onclick="switchMobileScreen('obligations')" type="button"><span class="more-list-icon"><i data-lucide="calendar-check-2"></i></span><span class="more-list-text"><strong>الالتزامات</strong><small>الفواتير والأقساط ومواعيد السداد</small></span><i class="more-arrow" data-lucide="chevron-left"></i></button>
-<button onclick="switchMobileScreen('analytics')" type="button"><span class="more-list-icon"><i data-lucide="chart-no-axes-combined"></i></span><span class="more-list-text"><strong>التحليل</strong><small>توزيع المصاريف حسب التصنيف</small></span><i class="more-arrow" data-lucide="chevron-left"></i></button>
-<button onclick="openCloudSyncModal()" type="button"><span class="more-list-icon"><i data-lucide="cloud"></i></span><span class="more-list-text"><strong>المزامنة</strong></span><i class="more-arrow" data-lucide="chevron-left"></i></button><button onclick="exportJsonBackup()" type="button"><span class="more-list-icon"><i data-lucide="download"></i></span><span class="more-list-text"><strong>نسخة احتياطية</strong></span><i class="more-arrow" data-lucide="chevron-left"></i></button></div>
+<button onclick="switchMobileScreen('analytics')" type="button"><span class="more-list-icon"><i data-lucide="chart-no-axes-combined"></i></span><span class="more-list-text"><strong>التحليل</strong><small>مسموحلك كام النهارده وملاحظات الشهر</small></span><i class="more-arrow" data-lucide="chevron-left"></i></button>
+<button onclick="mzGo('wallets','mzWalletsSection')" type="button"><span class="more-list-icon"><i data-lucide="wallet"></i></span><span class="more-list-text"><strong>المحافظ</strong><small>الكاش والبنك ومحفظة الموبايل والتحويل بينهم</small></span><i class="more-arrow" data-lucide="chevron-left"></i></button><button onclick="mzGo('plans','mzPlansSection')" type="button"><span class="more-list-icon"><i data-lucide="piggy-bank"></i></span><span class="more-list-text"><strong>الجمعيات والأقساط والأهداف</strong><small>بتتخصم لوحدها كل شهر</small></span><i class="more-arrow" data-lucide="chevron-left"></i></button><button onclick="mzOpenLockSettings()" type="button"><span class="more-list-icon"><i data-lucide="lock"></i></span><span class="more-list-text"><strong>قفل التطبيق</strong><small>رقم سري وبصمة</small></span><i class="more-arrow" data-lucide="chevron-left"></i></button><button onclick="openCloudSyncModal()" type="button"><span class="more-list-icon"><i data-lucide="cloud"></i></span><span class="more-list-text"><strong>المزامنة</strong></span><i class="more-arrow" data-lucide="chevron-left"></i></button><button onclick="exportJsonBackup()" type="button"><span class="more-list-icon"><i data-lucide="download"></i></span><span class="more-list-text"><strong>نسخة احتياطية</strong></span><i class="more-arrow" data-lucide="chevron-left"></i></button></div>
 </section>
 </main>
 <nav aria-label="التنقل بين أقسام المحفظة" class="mobile-bottom-nav" id="mobileBottomNav">
@@ -1181,6 +1249,10 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
 <div>
 <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1" for="payFixedDateInput">تاريخ السداد</label>
 <input class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold outline-none focus:ring-2 focus:ring-emerald-500" id="payFixedDateInput" required="" type="date"/>
+</div>
+<div>
+<label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1" for="payFixedWalletInput">اتدفع من</label>
+<select id="payFixedWalletInput" class="mz-wallet-select w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none text-xs font-bold"></select>
 </div>
 <div class="flex items-center gap-2 pt-2">
 <button class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold" onclick="closePayFixedModal()" type="button">إلغاء</button>
@@ -1350,6 +1422,10 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
 <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1" for="editTxDateInput">التاريخ</label>
 <input class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none text-xs font-bold" id="editTxDateInput" required="" type="date"/>
 </div>
+</div>
+<div>
+<label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1" for="editTxWalletInput">المحفظة</label>
+<select id="editTxWalletInput" class="mz-wallet-select w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none text-xs font-bold"></select>
 </div>
 <div class="hidden p-3.5 rounded-2xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200/80 dark:border-sky-800/60 space-y-3" id="editReceivableExtraFields">
 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1550,8 +1626,50 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
         }
 
         function getCurrentYearMonth() {
-            const now = new Date();
-            return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+            return cycleKeyForDate(localToday());
+        }
+
+        // ===== دورة الراتب: من يوم 27 (بداية من 27 ديسمبر 2026). الشهور قبلها تفضل من 1 لآخر الشهر.
+        function getSettings() {
+            let stored = {};
+            try { stored = (rootState && rootState.settings && typeof rootState.settings === 'object') ? rootState.settings : {}; } catch (e) {}
+            return { cycleDay: 27, cycleFrom: '2026-12-27', salaryWallet: 'mobile', ...stored };
+        }
+        function ymShift(ym, delta) {
+            const [y, m] = ym.split('-').map(Number);
+            const d = new Date(y, m - 1 + delta, 1);
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        }
+        function ymDiff(a, b) { // عدد الشهور من a لـ b
+            const [ya, ma] = a.split('-').map(Number), [yb, mb] = b.split('-').map(Number);
+            return (yb - ya) * 12 + (mb - ma);
+        }
+        function daysInYm(ym) { const [y, m] = ym.split('-').map(Number); return new Date(y, m, 0).getDate(); }
+        function cycleDayFor(ym) { return Math.min(getSettings().cycleDay, daysInYm(ym)); }
+        function cycleKeyForDate(dateStr) {
+            if (!dateStr || dateStr.length < 10) return (dateStr || '').slice(0, 7);
+            const ym = dateStr.slice(0, 7), st = getSettings();
+            const day = parseInt(dateStr.slice(8, 10), 10);
+            if (dateStr >= st.cycleFrom && day >= cycleDayFor(ym)) return ymShift(ym, 1);
+            return ym;
+        }
+        function cycleRange(ym) {
+            const st = getSettings(), prev = ymShift(ym, -1);
+            const pad = n => String(n).padStart(2, '0');
+            const prevBoundary = `${prev}-${pad(cycleDayFor(prev))}`;
+            const start = prevBoundary >= st.cycleFrom ? prevBoundary : `${ym}-01`;
+            const ownBoundary = `${ym}-${pad(cycleDayFor(ym))}`;
+            let end;
+            if (ownBoundary >= st.cycleFrom) {
+                const d = new Date(`${ownBoundary}T12:00:00`); d.setDate(d.getDate() - 1);
+                end = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+            } else end = `${ym}-${pad(daysInYm(ym))}`;
+            return { start, end };
+        }
+        function isDateInMonth(dateStr, ym) { return cycleKeyForDate(dateStr) === ym; }
+        function defaultDateForMonth(ym) {
+            const today = localToday();
+            return isDateInMonth(today, ym) ? today : cycleRange(ym).start;
         }
 
         function formatMonthLabel(ym) {
@@ -1952,7 +2070,7 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
         // ترحيل تلقائي: رصيد أول الشهر = الكاش في آخر الشهر المسجل اللي قبله،
         // للشهور الجديدة فقط (openingBalanceAuto === true). الشهور القديمة تفضل برقمها المحفوظ
         // لحد ما المستخدم يدوس "تلقائي" بنفسه.
-        function computeMonthNetCashFlow(m) {
+        function computeMonthNetCashFlow(m, ym) {
             const monthlySalary = parseFloat(m.monthlySalary) || 0;
             const absenceDeduction = (monthlySalary / 30) * (parseFloat(m.deductionDays) || 0);
             const netSalaryAfterAbsence = Math.max(0, monthlySalary - absenceDeduction);
@@ -1977,7 +2095,8 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
             });
             const cashIn = totalBorrowed + bonus + salaryCashContribution + loanIn + collected + oldRecovered;
             const cashOut = expenses + fixedPaid + lentOut + paid;
-            return cashIn - cashOut;
+            const ex = (typeof mzMonthExtras === 'function' && ym) ? mzMonthExtras(m, ym) : { inflow: 0, outflow: 0 };
+            return cashIn - cashOut + ex.inflow - ex.outflow;
         }
 
         function getPreviousMonthKey(ym) {
@@ -1999,7 +2118,7 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
                     ? closing
                     : (parseFloat(m.openingBalance) || 0);
                 if (key === ym) return Math.round(opening * 100) / 100;
-                closing = opening + computeMonthNetCashFlow(m);
+                closing = opening + computeMonthNetCashFlow(m, key);
             }
             return 0;
         }
@@ -2112,7 +2231,7 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
                     id: newEntryId('tx_carried'),
                     originalId: tx.originalId || tx.id,
                     carriedOver: carryBalance,
-                    date: `${targetYm}-01`
+                    date: cycleRange(targetYm).start
                 }));
             }
 
@@ -2172,7 +2291,7 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
             document.getElementById('salaryReceivedCheckbox').checked = !!mData.salaryReceived;
 
             const today = localToday();
-            const defaultDate = today.startsWith(rootState.activeMonth) ? today : `${rootState.activeMonth}-01`;
+            const defaultDate = defaultDateForMonth(rootState.activeMonth);
             document.getElementById('txDateInput').value = defaultDate;
             document.getElementById('borrowDateInput').value = defaultDate;
             updateSelectedDayBadge();
@@ -2184,6 +2303,8 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
             mData.monthlySalary = parseFloat(document.getElementById('monthlySalaryInput').value) || 0;
             mData.deductionDays = Math.max(0, Math.min(30, parseFloat(document.getElementById('deductionDaysInput').value) || 0));
             mData.salaryReceived = document.getElementById('salaryReceivedCheckbox').checked;
+            if (!wasReceived && mData.salaryReceived) mData.salaryWallet = getSettings().salaryWallet;
+            if (!mData.salaryReceived) delete mData.salaryWallet;
 
             saveState();
             updateDashboard();
@@ -2217,7 +2338,7 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
                 return;
             }
 
-            const targetYm = dateVal.slice(0, 7);
+            const targetYm = cycleKeyForDate(dateVal);
             if (!rootState.months[targetYm]) {
                 rootState.months[targetYm] = createEmptyMonth(targetYm);
             }
@@ -2287,7 +2408,7 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
             item.note = newNote;
 
             const sourceYm = rootState.activeMonth;
-            const targetYm = newDate.slice(0, 7);
+            const targetYm = cycleKeyForDate(newDate);
             if (targetYm !== sourceYm) {
                 if (!rootState.months[targetYm]) {
                     rootState.months[targetYm] = createEmptyMonth(targetYm);
@@ -2400,7 +2521,7 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
             document.getElementById('payFixedActualInput').value = fc.expectedAmount;
 
             const today = localToday();
-            document.getElementById('payFixedDateInput').value = today.startsWith(rootState.activeMonth) ? today : `${rootState.activeMonth}-01`;
+            document.getElementById('payFixedDateInput').value = defaultDateForMonth(rootState.activeMonth);
 
             updatePayVariancePreview();
             document.getElementById('payFixedCommitmentModal').classList.remove('hidden');
@@ -2463,6 +2584,8 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
             fc.paid = true;
             fc.actualPaidAmount = actualVal;
             fc.paidDate = paidDate;
+            const payWallet = document.getElementById('payFixedWalletInput')?.value || 'cash';
+            if (payWallet !== 'cash') fc.paidWallet = payWallet; else delete fc.paidWallet;
 
             saveState();
             closePayFixedModal();
@@ -2478,6 +2601,7 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
             fc.paid = false;
             fc.actualPaidAmount = null;
             fc.paidDate = null;
+            delete fc.paidWallet;
 
             saveState();
             updateDashboard();
@@ -2724,7 +2848,7 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
                 return;
             }
 
-            const targetYm = dateVal.slice(0, 7);
+            const targetYm = cycleKeyForDate(dateVal);
             if (!rootState.months[targetYm]) {
                 rootState.months[targetYm] = createEmptyMonth(targetYm);
             }
@@ -2738,6 +2862,8 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
                 date: dateVal
             };
 
+            const txWallet = document.getElementById('txWalletInput')?.value || 'cash';
+            if (txWallet !== 'cash') newTx.wallet = txWallet;
             if (type === 'receivable' || type === 'payable') {
                 newTx.personName = personName;
                 newTx.expectedReturn = expectedReturn;
@@ -2785,6 +2911,8 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
             document.getElementById('editTxPersonNameInput').value = tx.personName || '';
             document.getElementById('editTxExpectedReturnInput').value = tx.expectedReturn || '';
             document.getElementById('editTxRecoveredCheckbox').checked = !!tx.recovered;
+            const editWalletEl = document.getElementById('editTxWalletInput');
+            if (editWalletEl) editWalletEl.value = tx.wallet || 'cash';
             document.getElementById('editTxRecoveredCheckbox').disabled = true;
             // تسويات الديون تتحكم فيها أزرار الاسترداد والسداد، وليس مربع حالة يدوي.
             document.getElementById('editTxRecoveredCheckbox').title = 'حالة التسوية تتغير من سجل الديون';
@@ -2841,6 +2969,9 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
                 showToast('لا يمكن تغيير نوع دين تمت تسويته. عدل بياناته فقط', 'error');
                 return;
             }
+            const oldAmount = Number(tx.amount) || 0;
+            const editedWallet = document.getElementById('editTxWalletInput')?.value || 'cash';
+            if (editedWallet !== 'cash') tx.wallet = editedWallet; else delete tx.wallet;
             tx.type = newType;
             tx.desc = newDesc;
             tx.amount = newAmount;
@@ -2863,9 +2994,16 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
                 delete tx.recoveredDate;
             }
 
+            const settledSum = settlements.reduce((sum, st) => sum + (Number(st.amount) || 0), 0);
+            if (settlements.length === 1 && Math.abs(settledSum - oldAmount) < 0.01) {
+                settlements[0].amount = newAmount;
+            }
             for (const settlement of settlements) {
-                settlement.amount = newAmount;
                 settlement.desc = (newType === 'receivable' ? 'استرداد من ' : 'سداد إلى ') + (newPersonName || newDesc);
+            }
+            if (settlements.length && (newType === 'receivable' || newType === 'payable')) {
+                const totalPaid = settlements.reduce((sum, st) => sum + (Number(st.amount) || 0), 0);
+                if (totalPaid + 0.01 < newAmount) { tx.recovered = false; delete tx.recoveredDate; }
             }
             // النسخ المرحّلة القديمة تمثل الدين نفسه وليست دينًا إضافيًا.
             if (oldType === 'receivable' || oldType === 'payable') {
@@ -2877,7 +3015,7 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
                 }));
             }
 
-            const targetYm = newDate.slice(0, 7);
+            const targetYm = cycleKeyForDate(newDate);
             if (targetYm !== sourceYm) {
                 if (!rootState.months[targetYm]) {
                     rootState.months[targetYm] = createEmptyMonth(targetYm);
@@ -2989,7 +3127,7 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
             if (!(amount>0)) return;
             const action=kind==='receivable'?'استرداد':'سداد';
             if (!confirm(`تأكيد ${action} ${formatCurrency(amount)} ج.م بالكامل؟`)) return;
-            const today=localToday(),settlementYm=today.slice(0,7);
+            const today=localToday(),settlementYm=cycleKeyForDate(today);
             if (!rootState.months[settlementYm]) rootState.months[settlementYm]=createEmptyMonth(settlementYm);
             origin.recovered=true;
             origin.recoveredDate=today;
@@ -3097,12 +3235,17 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
                 }
                 if (tx.type === 'receivable' && tx.carriedOver && tx.recovered && !tx.settledViaLedger) oldLoansRecovered += amt;
             });
-            const cashFlowIn = totalBorrowed + bonusIncomeTotal + salaryCashContribution + loanCashIn + debtsCollected + oldLoansRecovered;
-            const cashFlowOut = dailyExpensesTotal + fixedPaidActualTotal + activeLentOutTotal + debtsPaid;
+            // الأقساط والجمعيات والتحويش بتتحسب تلقائي في الشهر (من شاشة الخطط)
+            const mzEx = mzMonthExtras(mData, rootState.activeMonth);
+            if (mzEx.installments > 0) categoryTotals.installments = (categoryTotals.installments || 0) + mzEx.installments;
+            const cashFlowIn = totalBorrowed + bonusIncomeTotal + salaryCashContribution + loanCashIn + debtsCollected + oldLoansRecovered + mzEx.inflow;
+            const cashFlowOut = dailyExpensesTotal + fixedPaidActualTotal + activeLentOutTotal + debtsPaid + mzEx.outflow;
             const cashInHand = openingBalance + cashFlowIn - cashFlowOut;
             currentCashInHand = cashInHand;
 
-            const actualConsumption = dailyExpensesTotal + fixedPaidActualTotal;
+            const actualConsumption = dailyExpensesTotal + fixedPaidActualTotal + mzEx.installments;
+            window.mzDash = { cashInHand, fixedUnpaidReservedTotal, dailyExpensesTotal, fixedPaidActualTotal, bonusIncomeTotal,
+                netSalaryAfterAbsence, totalBorrowed, isSalaryReceived, categoryTotals: { ...categoryTotals }, ex: mzEx };
             const safeBorrowingLimit = monthlySalary - absenceDeduction - totalBorrowed - fixedUnpaidReservedTotal;
 
             document.getElementById('openingBalanceDisplay').textContent = `${formatCurrency(openingBalance)} ج.م`;
@@ -3120,6 +3263,7 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
                 ? 'text-2xl sm:text-3xl font-black tracking-tight text-rose-300'
                 : 'text-2xl sm:text-3xl font-black tracking-tight text-white';
 
+            if (typeof mzRenderWalletChips === 'function') mzRenderWalletChips(cashInHand);
             document.getElementById('cashInHandStatusHint').textContent = isSalaryReceived
                 ? 'شامل صافي الراتب بعد استلامه نهاية الشهر'
                 : 'الراتب مستحق آخر الشهر (لم يُصرف بعد)';
@@ -3356,7 +3500,7 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
             }
 
             container.innerHTML = filtered.map(tx => {
-                const cat = CATEGORIES[tx.category] || CATEGORIES.other;
+                const cat = (tx.type === 'transfer' || tx.type === 'goal_deposit') ? { bg: 'hidden', label: '' } : (CATEGORIES[tx.category] || CATEGORIES.other);
                 const dayName = getArabicDayName(tx.date);
 
                 let typeBadge = '';
@@ -3391,6 +3535,16 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
                     }
                 }
 
+                if (tx.type === 'transfer') {
+                    typeBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">تحويل: ${escapeHTML(mzWalletName(tx.from))} ← ${escapeHTML(mzWalletName(tx.to))}</span>`;
+                    amountColor = 'text-slate-500'; amountPrefix = '';
+                } else if (tx.type === 'goal_deposit') {
+                    typeBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-violet-50 text-violet-700">تحويش لهدف</span>`;
+                    amountColor = 'text-violet-600 dark:text-violet-300'; amountPrefix = '';
+                }
+                if (tx.wallet && tx.wallet !== 'cash' && tx.type !== 'transfer') {
+                    typeBadge += `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${escapeHTML(mzWalletName(tx.wallet))}</span>`;
+                }
                 if (tx.type === 'payable') {
                     typeBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-700">عليا للناس</span>`;
                     amountColor = 'text-emerald-600 dark:text-emerald-400';
@@ -3425,9 +3579,9 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
                             <span class="font-black text-base ${amountColor}">${amountPrefix}${formatCurrency(tx.amount)} ج.م</span>
                             <div class="flex items-center gap-1">
                                 ${actionBtn}
-                                <button type="button" onclick="openEditTransactionModal('${tx.id}')" title="تعديل الحركة" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 transition-colors">
+                                ${tx.type === 'transfer' || tx.type === 'goal_deposit' ? '' : `<button type="button" onclick="openEditTransactionModal('${tx.id}')" title="تعديل الحركة" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 transition-colors">
                                     <i data-lucide="pencil" class="w-4 h-4"></i>
-                                </button>
+                                </button>`}
                                 <button type="button" onclick="deleteTransaction('${tx.id}')" title="حذف الحركة" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/60 transition-colors">
                                     <i data-lucide="trash-2" class="w-4 h-4"></i>
                                 </button>
@@ -3511,7 +3665,11 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
             const typeNames = {
                 expense: 'مصروف يومي',
                 income: 'بونص / دخل إضافي',
-                receivable: 'سلفة ليا بره'
+                receivable: 'سلفة ليا بره',
+                payable: 'عليا للناس',
+                debt_settlement: 'تسوية دين',
+                transfer: 'تحويل بين المحافظ',
+                goal_deposit: 'تحويش لهدف'
             };
 
             (mData.transactions || []).forEach(tx => {
@@ -3685,7 +3843,7 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
                 const category=BUDGET_CATEGORIES.includes(fc.category)?fc.category:'other';
                 fixedByCategory[category]=(fixedByCategory[category]||0)+amount;
                 return sum+amount;
-            },0);
+            },0) + (()=>{ const ex=mzMonthExtras(m, rootState.activeMonth); return ex.installments + ex.gamOut; })();
             const coveredFixed=configured.reduce((sum,k)=>sum+Math.min(Number(limits[k])||0,fixedByCategory[k]||0),0);
             const plannedAdditional=Math.max(0,allocated-coveredFixed);
             const remainingSalary=salaryNet-fixedTotal-plannedAdditional;
@@ -3788,7 +3946,7 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
                 el.classList.toggle('mobile-screen-active',el.dataset.mobileScreen === screen);
             });
             document.querySelectorAll('#mobileBottomNav [data-screen-target]').forEach(btn => {
-                const selected = btn.dataset.screenTarget === screen || (btn.dataset.screenTarget === 'more' && ['salary','obligations','analytics'].includes(screen));
+                const selected = btn.dataset.screenTarget === screen || (btn.dataset.screenTarget === 'more' && ['salary','obligations','analytics','plans','wallets'].includes(screen));
                 btn.classList.toggle('active',selected);
                 if (selected) btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
             });
@@ -3838,5 +3996,1080 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
         });
 
     </script>
+<div class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4" id="mzLockSettings">
+<div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-3" style="color:var(--mz-ink)">
+<div class="flex items-center justify-between"><h3 class="font-extrabold text-base">قفل التطبيق</h3><button type="button" onclick="mzCloseLockSettings()" aria-label="إغلاق" class="p-1.5 rounded-xl">✕</button></div>
+<div class="mz-ls-body" id="mzLockSettingsBody"></div>
+</div>
+</div>
+<style>
+/* ===== المميزات الجديدة (mz) ===== */
+:root{--mz-ink:#302a42;--mz-muted:#80798b;--mz-line:#e9e5f0;--mz-soft:#f4f0fb;--mz-accent:#745cbb;--mz-good:#168967;--mz-bad:#c2415b;--mz-warn:#a86a12;--mz-card:#fff}
+html.dark{--mz-ink:#f1ecfa;--mz-muted:#b5aec3;--mz-line:#3b3450;--mz-soft:#2b2440;--mz-card:#1f1a2e;--mz-accent:#b9a6ef;--mz-good:#4fc79f;--mz-bad:#f08aa0;--mz-warn:#e7b25a}
+.mz-pos{color:var(--mz-good)!important}.mz-neg{color:var(--mz-bad)!important}
+.mz-section{min-width:0;overflow-wrap:anywhere;background:var(--mz-card);border:1px solid var(--mz-line);border-radius:18px;padding:20px;color:var(--mz-ink)}
+.mz-section h2{font-weight:800;font-size:17px;margin:0}
+.mz-section .mz-lead{font-size:12px;color:var(--mz-muted);margin:2px 0 14px}
+.mz-grid3{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1024px){.mz-grid3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.mz-block{border-top:1px solid var(--mz-line);padding-top:14px;margin-top:14px}
+.mz-grid3>.mz-block{border-top:0;margin-top:0;padding-top:0}
+.mz-block h3{font-size:14px;font-weight:800;margin:0 0 10px;color:var(--mz-ink)}
+.mz-empty{font-size:12px;color:var(--mz-muted);padding:8px 0}
+.mz-small{font-size:11.5px;color:var(--mz-muted);line-height:1.7}
+.mz-plan{padding:12px 0;border-bottom:1px solid var(--mz-line)}
+.mz-plan-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.mz-plan-top strong{font-size:14px;font-weight:800}.mz-plan-top span{font-size:12px;color:var(--mz-muted);font-weight:700}
+.mz-plan-meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;font-size:11.5px;color:var(--mz-muted);margin-top:6px}
+.mz-plan-actions{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:8px}
+.mz-plan-actions small{margin-inline-end:auto;font-size:11px;color:var(--mz-muted)}
+.mz-plan-actions button,.mz-auto-head button{font-size:11.5px;font-weight:700;color:var(--mz-accent);padding:4px 8px;border-radius:8px}
+.mz-plan-actions button.mz-danger,.mz-section button.mz-danger{color:var(--mz-bad)}
+.mz-bar{height:6px;border-radius:99px;background:var(--mz-line);overflow:hidden;margin-top:8px}
+.mz-bar span{display:block;height:100%;background:var(--mz-accent);border-radius:99px}
+.mz-bar-goal span{background:var(--mz-good)}
+.mz-bar-light{background:rgba(116,92,187,.15)}
+.mz-dep{display:flex;gap:6px;margin-top:10px}
+.mz-dep input,.mz-dep select{min-width:0;flex:1;padding:8px 10px;border-radius:10px;border:1px solid var(--mz-line);background:var(--mz-soft);font-size:13px;color:var(--mz-ink)}
+.mz-dep button{padding:8px 14px;border-radius:10px;background:var(--mz-good);color:#fff;font-weight:800;font-size:13px}
+.mz-form summary{cursor:pointer;font-size:13px;font-weight:800;color:var(--mz-accent);padding:10px 0;list-style:none}
+.mz-form summary::-webkit-details-marker{display:none}
+.mz-form summary::before{content:'+ '}
+.mz-form[open] summary::before{content:'− '}
+.mz-form form,.mz-stackform{display:grid;gap:8px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.mz-form label,.mz-stackform label{display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:var(--mz-muted)}
+.mz-form .mz-full,.mz-stackform .mz-full{grid-column:1/-1}
+.mz-form input,.mz-form select,.mz-stackform input,.mz-stackform select{padding:9px 11px;border-radius:10px;border:1px solid var(--mz-line);background:var(--mz-soft);font-size:14px;color:var(--mz-ink);font-weight:700;width:100%}
+.mz-primary,.mz-form button[type=submit],.mz-stackform button[type=submit]{grid-column:1/-1;padding:11px;border-radius:12px;background:var(--mz-accent);color:#fff;font-weight:800;font-size:13.5px}
+html.dark .mz-primary,html.dark .mz-form button[type=submit],html.dark .mz-stackform button[type=submit]{color:#1f1a2e}
+.mz-wallet-row{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--mz-line);font-size:14px}
+.mz-wallet-row span{font-weight:700}.mz-wallet-row small{display:block;font-size:11px;color:var(--mz-muted);font-weight:600}
+.mz-wallet-row strong{font-weight:800;font-size:15px}
+.mz-wallet-row.mz-total{border-bottom:0}.mz-wallet-row.mz-total span{color:var(--mz-muted)}
+.mz-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.mz-chip{display:flex;gap:6px;align-items:baseline;padding:5px 10px;border-radius:99px;background:rgba(255,255,255,.55);font-size:11.5px;color:inherit;border:1px solid rgba(116,92,187,.18)}
+.mz-chip strong{font-weight:800;font-size:12.5px}
+html.dark .mz-chip{background:rgba(255,255,255,.08)}
+#mzAutoObligations{margin-top:16px;padding:12px 14px;border-radius:14px;background:var(--mz-soft)}
+.mz-auto-head{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-bottom:4px}
+.mz-auto-row{display:flex;justify-content:space-between;font-size:12.5px;padding:6px 0;border-top:1px solid var(--mz-line)}
+.mz-auto-row strong{font-weight:800}
+.mz-overdue-alert{padding:10px 12px;border-radius:12px;background:#fdecef;color:#9b2c45;font-size:12.5px;font-weight:700}
+html.dark .mz-overdue-alert{background:#3d2030;color:#f5a9ba}
+.mz-late{display:inline-block;margin-inline-start:6px;font-size:10.5px;font-weight:800;color:#fff;background:var(--mz-bad);padding:1px 7px;border-radius:99px;vertical-align:middle}
+/* التسجيل السريع */
+.mz-quick{margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--mz-line)}
+.mz-quick>label{display:block;font-size:12px;font-weight:800;color:var(--mz-muted);margin-bottom:6px}
+.mz-quick-row{display:flex;gap:8px}
+.mz-quick-row input{flex:1;min-width:0;padding:13px 14px;border-radius:14px;border:2px solid var(--mz-accent);background:var(--mz-card);font-size:16px;font-weight:700;color:var(--mz-ink);outline:none}
+.mz-quick-row button{padding:0 18px;border-radius:14px;background:var(--mz-accent);color:#fff;font-weight:800;font-size:14px}
+.mz-quick-row button:disabled{opacity:.4}
+.mz-quick-preview{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:9px;min-height:30px;font-size:12.5px}
+.mz-quick-preview select{padding:5px 8px;border-radius:9px;border:1px solid var(--mz-line);background:var(--mz-soft);font-size:12.5px!important;font-weight:700;color:var(--mz-ink)}
+.mz-q-amount{font-weight:900;font-size:15px}.mz-q-desc{font-weight:800;color:var(--mz-ink)}
+.mz-q-date{color:var(--mz-muted);font-weight:700}.mz-q-hint{color:var(--mz-muted)}.mz-q-error{color:var(--mz-bad);font-weight:700}
+/* التحليل */
+#mzAnalytics{color:var(--mz-ink)}
+.mz-ana-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:12px}
+.mz-ana-head h2{font-weight:800;font-size:17px}.mz-ana-head span{font-size:12px;color:var(--mz-muted);font-weight:700}
+.mz-hero{padding:20px;border-radius:18px;background:var(--mz-soft)}
+.mz-hero-label{font-size:13px;font-weight:800;color:var(--mz-muted)}
+.mz-hero-num{display:block;font-size:44px;line-height:1.25;font-weight:900;letter-spacing:-1px;color:var(--mz-ink);margin:2px 0}
+.mz-hero-num.mz-hero-bad{color:var(--mz-bad)}
+.mz-hero-sub{font-size:13px;font-weight:700;color:var(--mz-ink);opacity:.85}
+.mz-hero-day{display:flex;align-items:center;gap:10px;margin-top:12px}
+.mz-hero-day .mz-bar{flex:1;margin:0}.mz-hero-day span{font-size:11.5px;color:var(--mz-muted);font-weight:700;white-space:nowrap}
+.mz-hero-fore{font-size:13px;margin-top:10px;line-height:1.7}
+.mz-hero-note{font-size:11.5px;color:var(--mz-muted);margin-top:4px}
+#mzInsights{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.mz-note{font-size:13px;line-height:1.65;padding:9px 12px 9px 12px;border-radius:12px;border-inline-start:3px solid var(--mz-line);background:var(--mz-card)}
+.mz-note.mz-good{border-color:var(--mz-good)}.mz-note.mz-warn{border-color:#e3a33b}.mz-note.mz-bad{border-color:var(--mz-bad);background:rgba(194,65,91,.06)}.mz-note.mz-info{border-color:var(--mz-accent)}
+#mzHeatmap{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;max-width:420px}
+.mz-cal-h{font-size:10.5px;color:var(--mz-muted);text-align:center;font-weight:700}
+.mz-cal-d{aspect-ratio:1;border-radius:8px;font-size:11.5px;font-weight:700;color:var(--mz-ink);background:var(--mz-line)}
+.mz-cal-d.mz-l0{background:var(--mz-soft)}
+.mz-cal-d.mz-l1{background:#e4dbf6}.mz-cal-d.mz-l2{background:#c4b2ec}.mz-cal-d.mz-l3{background:#9c84d8;color:#fff}.mz-cal-d.mz-l4{background:#6a4fb8;color:#fff}
+html.dark .mz-cal-d.mz-l1{background:#3e3460}html.dark .mz-cal-d.mz-l2{background:#5a4a8c}
+.mz-cal-d.mz-today{outline:2px solid var(--mz-ink);outline-offset:1px}
+.mz-cal-d.mz-future{opacity:.45}
+.mz-cal-d:focus-visible,.mz-chip:focus-visible,.mz-section button:focus-visible{outline:2px solid var(--mz-accent);outline-offset:2px}
+#mzWeekday{font-size:12.5px;color:var(--mz-muted);margin-top:10px;line-height:1.7}
+.mz-stack{display:flex;height:14px;border-radius:99px;overflow:hidden;background:var(--mz-line)}
+.mz-legend{list-style:none;padding:0;margin:10px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:12px}
+.mz-legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-inline-end:6px;vertical-align:middle}
+.mz-legend small{color:var(--mz-muted);display:block;padding-inline-start:15px}
+.mz-sub-h{font-size:12px;font-weight:800;color:var(--mz-muted);margin:14px 0 6px}
+.mz-cols{display:flex;align-items:flex-end;gap:10px;height:92px}
+.mz-col{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;flex:1;gap:3px;height:100%}
+.mz-col span{width:100%;max-width:28px;border-radius:6px 6px 2px 2px;background:#c4b2ec}
+.mz-col.mz-col-cur span{background:var(--mz-accent)}
+.mz-col span.mz-col-neg{background:var(--mz-bad)}
+.mz-col small{font-size:10.5px;font-weight:800}.mz-col em{font-style:normal;font-size:10.5px;color:var(--mz-muted)}
+.mz-cat{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--mz-line)}
+.mz-cat-name{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;min-width:0}
+.mz-cat-name i{width:9px;height:9px;border-radius:3px;flex-shrink:0}
+.mz-cat-name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mz-spark{display:flex;align-items:flex-end;gap:2px;height:28px}
+.mz-spark span{width:6px;border-radius:2px}
+.mz-cat-val{text-align:left;min-width:92px}.mz-cat-val b{display:block;font-size:13px;font-weight:800}.mz-cat-val small{font-size:11px;color:var(--mz-muted)}
+/* القفل */
+#mzLock{position:fixed;inset:0;z-index:9999;background:#f4f0fb;display:flex;align-items:center;justify-content:center;font-family:'Cairo',sans-serif}
+html.dark #mzLock{background:#17131f}
+#mzLock[hidden]{display:none}
+body.mz-locked{overflow:hidden}
+#mzLockBox{text-align:center;width:min(300px,86vw);color:var(--mz-ink)}
+#mzLockBox h2{font-size:18px;font-weight:800;margin-bottom:4px}
+#mzLockMsg{font-size:12.5px;color:var(--mz-muted);min-height:22px}
+#mzLockDots{display:flex;justify-content:center;gap:14px;margin:18px 0 22px}
+#mzLockDots i{width:13px;height:13px;border-radius:50%;border:2px solid var(--mz-accent)}
+#mzLockDots i.on{background:var(--mz-accent)}
+.mz-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.mz-pad button{height:62px;border-radius:50%;font-size:22px;font-weight:700;background:var(--mz-card);color:var(--mz-ink);border:1px solid var(--mz-line);aspect-ratio:1;justify-self:center;width:62px}
+.mz-pad button.mz-pad-ghost{background:transparent;border:0;font-size:14px;font-weight:800;color:var(--mz-accent)}
+#mzLockForgot{margin-top:18px;font-size:12px;color:var(--mz-muted);text-decoration:underline}
+.mz-shake{animation:mzShake .35s}
+@keyframes mzShake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+@media (prefers-reduced-motion:reduce){.mz-shake{animation:none}}
+#mzLockSettings .mz-ls-body{display:grid;gap:9px}
+#mzLockSettings input{padding:11px 12px;border-radius:12px;border:1px solid var(--mz-line);background:var(--mz-soft);font-size:16px;color:var(--mz-ink);text-align:center;letter-spacing:6px}
+#mzLockSettings button{padding:11px;border-radius:12px;border:1px solid var(--mz-line);font-weight:800;font-size:13.5px;color:var(--mz-ink)}
+#mzLockSettings button.mz-primary{background:var(--mz-accent);color:#fff;border:0}
+#mzLockSettings button.mz-danger{color:var(--mz-bad)}
+@media(max-width:767px){
+  #appMain section.mz-section.mobile-screen-active{display:block!important}
+  .mz-section{border:0;background:transparent;padding:10px 0}
+  .mz-hero-num{font-size:40px}
+}
+
+</style>
+<script>
+
+        // =====================================================================
+        // مميزات جديدة: المحافظ، الخطط (جمعيات/أقساط/أهداف)، تسجيل سريع،
+        // سداد جزئي للديون، قفل التطبيق، وتحليل الشهر.
+        // كل البيانات الجديدة اختيارية ومش بتغير أي بيانات قديمة.
+        // =====================================================================
+
+        // ---------- أدوات عامة ----------
+        function mzRound(n) { return Math.round((Number(n) || 0) * 100) / 100; }
+        function mzDate(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+        function mzAddDays(dateStr, n) { const d = new Date(`${dateStr}T12:00:00`); d.setDate(d.getDate() + n); return mzDate(d); }
+        function mzDaysBetween(a, b) { return Math.round((new Date(`${b}T12:00:00`) - new Date(`${a}T12:00:00`)) / 86400000); }
+        function mzDayLabel(dateStr) {
+            const d = new Date(`${dateStr}T12:00:00`);
+            return `${ARABIC_DAYS[d.getDay()]} ${d.getDate()} ${ARABIC_MONTHS[d.getMonth()]}`;
+        }
+        function mzShortDate(dateStr) { const d = new Date(`${dateStr}T12:00:00`); return `${d.getDate()} ${ARABIC_MONTHS[d.getMonth()]}`; }
+        function mzMonthShort(ym) { return ARABIC_MONTHS[parseInt(ym.slice(5, 7), 10) - 1] || ym; }
+        function mzMoney0(n) { return `${formatCurrency(Math.round(Number(n) || 0))} ج.م`; }
+        function mzMoney(n) { return `${formatCurrency(mzRound(n))} ج.م`; }
+        function mzIsMobile() { return window.matchMedia('(max-width:767px)').matches; }
+        function mzParseNumber(raw) {
+            const s = String(raw ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g, '.').replace(/[,،\s]/g, '');
+            return parseFloat(s);
+        }
+
+        mobileScreenLabels.plans = 'الجمعيات والأقساط والأهداف';
+        mobileScreenLabels.wallets = 'المحافظ';
+        function mzGo(screen, sectionId) {
+            switchMobileScreen(screen);
+            if (!mzIsMobile() && sectionId) {
+                const el = document.getElementById(sectionId);
+                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
+        // ---------- المحافظ ----------
+        const MZ_WALLETS = [
+            { id: 'cash', name: 'كاش' },
+            { id: 'bank', name: 'البنك' },
+            { id: 'mobile', name: 'محفظة الموبايل' }
+        ];
+        function mzWalletName(id) { const w = MZ_WALLETS.find(x => x.id === id); return w ? w.name : 'كاش'; }
+        function mzFillWalletSelects() {
+            document.querySelectorAll('select.mz-wallet-select').forEach(sel => {
+                const prev = sel.value || sel.dataset.default || 'cash';
+                const onlyNonCash = sel.dataset.noncash === '1';
+                sel.innerHTML = MZ_WALLETS.filter(w => !onlyNonCash || w.id !== 'cash').map(w => `<option value="${w.id}">${w.name}</option>`).join('');
+                if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+            });
+            const salarySel = document.getElementById('mzSalaryWalletSelect');
+            if (salarySel) salarySel.value = getSettings().salaryWallet;
+        }
+
+        function mzSalaryContribution(m) {
+            const salary = parseFloat(m.monthlySalary) || 0;
+            const absence = (salary / 30) * (parseFloat(m.deductionDays) || 0);
+            const net = Math.max(0, salary - absence);
+            const borrowed = (m.borrowings || []).reduce((s, b) => s + (parseFloat(b.amount) || 0), 0);
+            return m.salaryReceived ? (net - borrowed) : 0;
+        }
+
+        // ---------- الخطط: جمعيات، أقساط، أهداف ----------
+        function mzPlans() {
+            const p = (rootState.plans && typeof rootState.plans === 'object' && !Array.isArray(rootState.plans)) ? rootState.plans : {};
+            return {
+                gameyat: Array.isArray(p.gameyat) ? p.gameyat : [],
+                installments: Array.isArray(p.installments) ? p.installments : [],
+                goals: Array.isArray(p.goals) ? p.goals : []
+            };
+        }
+        function mzEnsurePlans() {
+            if (!rootState.plans || typeof rootState.plans !== 'object' || Array.isArray(rootState.plans)) rootState.plans = {};
+            ['gameyat', 'installments', 'goals'].forEach(k => { if (!Array.isArray(rootState.plans[k])) rootState.plans[k] = []; });
+            return rootState.plans;
+        }
+        function mzAppliesIn(plan, ym) { return !plan.createdYm || ym >= plan.createdYm; }
+        function mzActiveIndex(plan, ym) {
+            if (!plan.startYm) return 0;
+            const i = ymDiff(plan.startYm, ym);
+            return (i >= 0 && i < (Number(plan.months) || 0)) ? i + 1 : 0;
+        }
+
+        // اللي بيتخصم/يتضاف لوحده في الشهر: الأقساط والجمعيات والتحويش
+        function mzMonthExtras(m, ym) {
+            const res = { inflow: 0, outflow: 0, installments: 0, gamOut: 0, gamIn: 0, goalDeposits: 0, byWallet: {}, items: [] };
+            const add = (w, v) => { w = w || 'cash'; res.byWallet[w] = (res.byWallet[w] || 0) + v; };
+            const plans = mzPlans();
+            plans.installments.forEach(p => {
+                const idx = mzActiveIndex(p, ym); if (!idx || !mzAppliesIn(p, ym)) return;
+                const a = Math.max(0, Number(p.amount) || 0);
+                res.installments += a; res.outflow += a; add(p.wallet, -a);
+                res.items.push({ kind: 'inst', name: p.name, amount: a, idx, total: p.months });
+            });
+            plans.gameyat.forEach(p => {
+                const idx = mzActiveIndex(p, ym); if (!idx || !mzAppliesIn(p, ym)) return;
+                const a = Math.max(0, Number(p.amount) || 0);
+                res.gamOut += a; res.outflow += a; add(p.wallet, -a);
+                res.items.push({ kind: 'gam', name: p.name, amount: a, idx, total: p.months });
+                if (Number(p.turn) === idx) {
+                    const payout = a * (Number(p.months) || 0);
+                    res.gamIn += payout; res.inflow += payout; add(p.wallet, payout);
+                    res.items.push({ kind: 'gamIn', name: p.name, amount: payout });
+                }
+            });
+            ((m && m.transactions) || []).forEach(tx => {
+                if (tx.type !== 'goal_deposit') return;
+                const a = Math.max(0, Number(tx.amount) || 0);
+                res.goalDeposits += a; res.outflow += a; add(tx.wallet, -a);
+            });
+            return res;
+        }
+
+        // حركة المحافظ غير الكاش في شهر. الكاش = الإجمالي - باقي المحافظ
+        function mzWalletFlowsForMonth(m, ym) {
+            const f = {};
+            const add = (w, v) => { if (!w || w === 'cash') return; f[w] = (f[w] || 0) + v; };
+            (m.transactions || []).forEach(tx => {
+                const a = Math.max(0, Number(tx.amount) || 0), w = tx.wallet;
+                if (tx.type === 'expense') add(w, -a);
+                else if (tx.type === 'income' || tx.type === 'payable') add(w, a);
+                else if (tx.type === 'receivable') {
+                    if (!tx.carriedOver && (!tx.recovered || tx.settledViaLedger)) add(w, -a);
+                    if (tx.carriedOver && tx.recovered && !tx.settledViaLedger) add(w, a);
+                } else if (tx.type === 'debt_settlement') add(w, tx.direction === 'receivable' ? a : -a);
+                else if (tx.type === 'transfer') { add(tx.from, -a); add(tx.to, a); }
+            });
+            (m.fixedCommitments || []).forEach(fc => { if (fc.paid) add(fc.paidWallet, -(Number(fc.actualPaidAmount) || 0)); });
+            if (m.salaryReceived && m.salaryWallet) add(m.salaryWallet, mzSalaryContribution(m));
+            const ex = mzMonthExtras(m, ym);
+            Object.entries(ex.byWallet).forEach(([w, v]) => add(w, v));
+            return f;
+        }
+        function mzWalletBalances(ym, total) {
+            const bal = {}; MZ_WALLETS.forEach(w => bal[w.id] = 0);
+            Object.keys(rootState.months || {}).filter(k => k <= ym).sort().forEach(k => {
+                const f = mzWalletFlowsForMonth(rootState.months[k], k);
+                Object.entries(f).forEach(([w, v]) => { bal[w] = (bal[w] || 0) + v; });
+            });
+            const others = MZ_WALLETS.filter(w => w.id !== 'cash').reduce((s, w) => s + (bal[w.id] || 0), 0);
+            bal.cash = (Number(total) || 0) - others;
+            Object.keys(bal).forEach(k => bal[k] = mzRound(bal[k]));
+            return bal;
+        }
+        function mzRenderWalletChips(total) {
+            const el = document.getElementById('mzWalletChips'); if (!el) return;
+            const b = mzWalletBalances(rootState.activeMonth, total);
+            el.innerHTML = MZ_WALLETS.map(w => `<button type="button" class="mz-chip" onclick="mzGo('wallets','mzWalletsSection')"><span>${w.name}</span><strong>${formatCurrency(b[w.id])}</strong></button>`).join('');
+        }
+        function mzRenderWallets() {
+            const list = document.getElementById('mzWalletList'); if (!list) return;
+            const total = window.mzDash ? window.mzDash.cashInHand : currentCashInHand;
+            const b = mzWalletBalances(rootState.activeMonth, total);
+            list.innerHTML = MZ_WALLETS.map(w => `
+                <div class="mz-wallet-row">
+                    <span>${w.name}${w.id === getSettings().salaryWallet ? '<small>بينزل عليها الراتب</small>' : ''}</span>
+                    <strong class="${b[w.id] < 0 ? 'mz-neg' : ''}">${mzMoney(b[w.id])}</strong>
+                </div>`).join('') + `<div class="mz-wallet-row mz-total"><span>الإجمالي</span><strong>${mzMoney(total)}</strong></div>`;
+        }
+        function mzAddMonthTx(tx) {
+            const ym = cycleKeyForDate(tx.date);
+            if (!rootState.months[ym]) rootState.months[ym] = createEmptyMonth(ym);
+            rootState.months[ym].transactions.unshift(tx);
+            return ym;
+        }
+        function mzAddTransfer(e) {
+            e.preventDefault();
+            const from = document.getElementById('mzTrFrom').value, to = document.getElementById('mzTrTo').value;
+            const amount = mzParseNumber(document.getElementById('mzTrAmount').value);
+            const date = document.getElementById('mzTrDate').value || localToday();
+            const note = document.getElementById('mzTrNote').value.trim();
+            if (from === to) { showToast('اختار محفظتين مختلفتين', 'error'); return; }
+            if (!(amount > 0)) { showToast('اكتب مبلغ التحويل', 'error'); return; }
+            mzAddMonthTx({ id: newEntryId('trf'), type: 'transfer', from, to, amount, date, category: 'other', desc: note || `تحويل من ${mzWalletName(from)} لـ ${mzWalletName(to)}` });
+            saveState(); renderMonthSelector(); updateDashboard();
+            document.getElementById('mzTrAmount').value = ''; document.getElementById('mzTrNote').value = '';
+            showToast(`اتحول ${mzMoney(amount)} من ${mzWalletName(from)} لـ ${mzWalletName(to)}`);
+        }
+        function mzAdjustWallet(e) {
+            e.preventDefault();
+            const w = document.getElementById('mzAdjWallet').value;
+            const actual = mzParseNumber(document.getElementById('mzAdjAmount').value);
+            if (isNaN(actual)) { showToast('اكتب الرصيد الحقيقي للمحفظة', 'error'); return; }
+            const total = window.mzDash ? window.mzDash.cashInHand : currentCashInHand;
+            const current = mzWalletBalances(rootState.activeMonth, total)[w] || 0;
+            const diff = mzRound(actual - current);
+            if (Math.abs(diff) < 0.01) { showToast('الرصيد مظبوط أصلاً'); return; }
+            const date = defaultDateForMonth(rootState.activeMonth);
+            mzAddMonthTx({ id: newEntryId('trf'), type: 'transfer', from: diff > 0 ? 'cash' : w, to: diff > 0 ? w : 'cash', amount: Math.abs(diff), date, category: 'other', desc: `ضبط رصيد ${mzWalletName(w)}` });
+            saveState(); updateDashboard();
+            document.getElementById('mzAdjAmount').value = '';
+            showToast(`رصيد ${mzWalletName(w)} بقى ${mzMoney(actual)}، والفرق اتنقل من/للكاش`);
+        }
+        function mzSetSalaryWallet(v) {
+            if (!rootState.settings || typeof rootState.settings !== 'object') rootState.settings = {};
+            rootState.settings.salaryWallet = v;
+            saveState(); updateDashboard();
+            showToast(`الراتب هينزل على ${mzWalletName(v)} من أول مرة تعلّم استلامه`);
+        }
+
+        // ---------- شاشة الخطط ----------
+        function mzReadPlanForm(prefix) {
+            return {
+                name: document.getElementById(`${prefix}Name`).value.trim(),
+                amount: mzParseNumber(document.getElementById(`${prefix}Amount`).value),
+                months: parseInt(mzParseNumber(document.getElementById(`${prefix}Months`).value), 10),
+                startYm: document.getElementById(`${prefix}Start`).value,
+                wallet: document.getElementById(`${prefix}Wallet`).value || 'cash'
+            };
+        }
+        function mzAddGameya(e) {
+            e.preventDefault();
+            const p = mzReadPlanForm('mzGam');
+            p.turn = parseInt(mzParseNumber(document.getElementById('mzGamTurn').value), 10);
+            if (!p.name || !(p.amount > 0) || !(p.months >= 2) || !p.startYm || !(p.turn >= 1 && p.turn <= p.months)) {
+                showToast('كمّل بيانات الجمعية: الاسم والقسط وعدد الشهور وأول شهر ودورك', 'error'); return;
+            }
+            mzEnsurePlans().gameyat.push({ id: newEntryId('gam'), createdYm: getCurrentYearMonth(), ...p });
+            saveState(); updateDashboard(); e.target.reset(); mzPrefillPlanForms();
+            showToast(`اتضافت ${mzPlainName('جمعية', p.name)}، وقبضتك في ${formatMonthLabel(ymShift(p.startYm, p.turn - 1))}`);
+        }
+        function mzAddInstallment(e) {
+            e.preventDefault();
+            const p = mzReadPlanForm('mzInst');
+            if (!p.name || !(p.amount > 0) || !(p.months >= 1) || !p.startYm) {
+                showToast('كمّل بيانات القسط: الاسم والمبلغ وعدد الشهور وأول شهر', 'error'); return;
+            }
+            mzEnsurePlans().installments.push({ id: newEntryId('inst'), category: 'installments', createdYm: getCurrentYearMonth(), ...p });
+            saveState(); updateDashboard(); e.target.reset(); mzPrefillPlanForms();
+            showToast(`اتضاف ${mzPlainName('قسط', p.name)}، وآخر قسط في ${formatMonthLabel(ymShift(p.startYm, p.months - 1))}`);
+        }
+        function mzAddGoal(e) {
+            e.preventDefault();
+            const name = document.getElementById('mzGoalName').value.trim();
+            const target = mzParseNumber(document.getElementById('mzGoalTarget').value);
+            const deadlineYm = document.getElementById('mzGoalDeadline').value;
+            if (!name || !(target > 0) || !deadlineYm) { showToast('كمّل بيانات الهدف: الاسم والمبلغ والميعاد', 'error'); return; }
+            mzEnsurePlans().goals.push({ id: newEntryId('goal'), name, target, deadlineYm });
+            saveState(); updateDashboard(); e.target.reset(); mzPrefillPlanForms();
+            showToast(`اتضاف هدف ${name}`);
+        }
+        function mzDeletePlan(kind, id) {
+            const plans = mzEnsurePlans();
+            const item = plans[kind].find(p => p.id === id); if (!item) return;
+            const msg = kind === 'goals'
+                ? `حذف هدف "${item.name}"؟ الفلوس اللي حوّشتها له هترجع للمحفظة اللي اتحوشت منها.`
+                : `حذف "${item.name}"؟ هيتشال من كل الشهور، كأنه ما اتسجلش. لو عايز توقفه من دلوقتي بس، عدّل عدد الشهور بدل الحذف.`;
+            if (!confirm(msg)) return;
+            plans[kind] = plans[kind].filter(p => p.id !== id);
+            if (kind === 'goals') Object.values(rootState.months).forEach(m => { m.transactions = (m.transactions || []).filter(tx => !(tx.type === 'goal_deposit' && tx.goalId === id)); });
+            saveState(); updateDashboard(); showToast('اتحذف');
+        }
+        function mzEditPlanMonths(kind, id) {
+            const item = mzEnsurePlans()[kind].find(p => p.id === id); if (!item) return;
+            const raw = prompt(`عدد شهور "${item.name}"`, String(item.months));
+            if (raw === null) return;
+            const n = parseInt(mzParseNumber(raw), 10);
+            if (!(n >= 1) || (kind === 'gameyat' && n < Number(item.turn))) { showToast('عدد شهور مش مظبوط', 'error'); return; }
+            item.months = n; saveState(); updateDashboard(); showToast('اتعدل عدد الشهور');
+        }
+        function mzGoalDeposits(goalId) {
+            const out = [];
+            Object.keys(rootState.months).forEach(k => (rootState.months[k].transactions || []).forEach(tx => {
+                if (tx.type === 'goal_deposit' && tx.goalId === goalId) out.push({ ym: k, amount: Number(tx.amount) || 0 });
+            }));
+            return out;
+        }
+        function mzGoalStatus(goal, ym) {
+            const deps = mzGoalDeposits(goal.id);
+            const savedTotal = deps.reduce((s, d) => s + d.amount, 0);
+            const savedBefore = deps.filter(d => d.ym < ym).reduce((s, d) => s + d.amount, 0);
+            const savedThis = deps.filter(d => d.ym === ym).reduce((s, d) => s + d.amount, 0);
+            const monthsLeft = Math.max(1, ymDiff(ym, goal.deadlineYm) + 1);
+            const needThis = Math.max(0, (Number(goal.target) - savedBefore) / monthsLeft);
+            return { savedTotal, savedThis, monthsLeft, needThis, stillNeed: Math.max(0, needThis - savedThis), done: savedTotal >= Number(goal.target) - 0.01 };
+        }
+        function mzGoalsReserve(ym) {
+            return mzPlans().goals.reduce((s, g) => s + mzGoalStatus(g, ym).stillNeed, 0);
+        }
+        function mzDepositGoal(goalId) {
+            const goal = mzPlans().goals.find(g => g.id === goalId); if (!goal) return;
+            const amount = mzParseNumber(document.getElementById(`mzDep_${goalId}`).value);
+            const wallet = document.getElementById(`mzDepW_${goalId}`).value || 'cash';
+            if (!(amount > 0)) { showToast('اكتب المبلغ اللي هتحوشه', 'error'); return; }
+            mzAddMonthTx({ id: newEntryId('gdep'), type: 'goal_deposit', goalId, amount, wallet, date: defaultDateForMonth(rootState.activeMonth), category: 'other', desc: `تحويش: ${goal.name}` });
+            saveState(); updateDashboard();
+            showToast(`حوّشت ${mzMoney(amount)} لـ ${goal.name}`);
+        }
+        function mzProgress(pct, cls = '') {
+            return `<div class="mz-bar ${cls}"><span style="width:${Math.max(0, Math.min(100, pct))}%"></span></div>`;
+        }
+        function mzRenderPlans() {
+            const ym = rootState.activeMonth, plans = mzPlans();
+            const gamEl = document.getElementById('mzGamList'), instEl = document.getElementById('mzInstList'), goalEl = document.getElementById('mzGoalList');
+            if (!gamEl) return;
+            const empty = t => `<p class="mz-empty">${t}</p>`;
+            gamEl.innerHTML = plans.gameyat.length ? plans.gameyat.map(p => {
+                const done = Math.max(0, Math.min(p.months, ymDiff(p.startYm, ym) + 1));
+                const turnYm = ymShift(p.startYm, p.turn - 1), payout = p.amount * p.months;
+                const toTurn = ymDiff(ym, turnYm);
+                const monthsWord = n => mzCount(n, 'شهر', 'شهرين', 'شهور', 'شهر');
+                const turnText = toTurn > 0 ? `قبضتك بعد ${monthsWord(toTurn)} (${formatMonthLabel(turnYm)})` : toTurn === 0 ? 'قبضتك الشهر ده ✓' : `قبضت في ${formatMonthLabel(turnYm)} ✓`;
+                const status = done === 0 ? `بتبدأ ${formatMonthLabel(p.startYm)}` : `فاضل ${p.months - done} من ${p.months} أقساط`;
+                return `<div class="mz-plan">
+                    <div class="mz-plan-top"><strong>${escapeHTML(p.name)}</strong><span>${mzMoney(p.amount)} في الشهر</span></div>
+                    ${mzProgress(done / p.months * 100)}
+                    <div class="mz-plan-meta"><span>${status}</span><span>${turnText}، ${mzMoney(payout)}</span></div>
+                    <div class="mz-plan-actions"><small>${mzWalletName(p.wallet)}</small><button type="button" onclick="mzEditPlanMonths('gameyat','${p.id}')">عدد الشهور</button><button type="button" class="mz-danger" onclick="mzDeletePlan('gameyat','${p.id}')">حذف</button></div>
+                </div>`;
+            }).join('') : empty('مفيش جمعيات. ضيف جمعية وهي هتتخصم وتتقبض لوحدها.');
+            instEl.innerHTML = plans.installments.length ? plans.installments.map(p => {
+                const done = Math.max(0, Math.min(p.months, ymDiff(p.startYm, ym) + 1));
+                const left = p.months - done, lastYm = ymShift(p.startYm, p.months - 1);
+                const status = done === 0 ? `بيبدأ ${formatMonthLabel(p.startYm)}` : left > 0 ? `فاضل ${mzCount(left, 'قسط واحد', 'قسطين', 'أقساط', 'قسط')} بـ ${mzMoney(left * p.amount)}` : 'خلص ✓';
+                return `<div class="mz-plan">
+                    <div class="mz-plan-top"><strong>${escapeHTML(p.name)}</strong><span>${mzMoney(p.amount)} في الشهر</span></div>
+                    ${mzProgress(done / p.months * 100)}
+                    <div class="mz-plan-meta"><span>${status}</span><span>آخر قسط ${formatMonthLabel(lastYm)}</span></div>
+                    <div class="mz-plan-actions"><small>${mzWalletName(p.wallet)}</small><button type="button" onclick="mzEditPlanMonths('installments','${p.id}')">عدد الشهور</button><button type="button" class="mz-danger" onclick="mzDeletePlan('installments','${p.id}')">حذف</button></div>
+                </div>`;
+            }).join('') : empty('مفيش أقساط. ضيف القسط مرة واحدة وهو هيتخصم كل شهر لوحده.');
+            goalEl.innerHTML = plans.goals.length ? plans.goals.map(g => {
+                const st = mzGoalStatus(g, ym);
+                const need = st.done ? 'وصلت للهدف ✓' : st.stillNeed > 0 ? `محتاج تحوش ${mzMoney(st.needThis)} الشهر ده (فاضل ${mzMoney(st.stillNeed)})` : `حوّشت المطلوب الشهر ده ✓`;
+                return `<div class="mz-plan">
+                    <div class="mz-plan-top"><strong>${escapeHTML(g.name)}</strong><span>${mzMoney(st.savedTotal)} من ${mzMoney(g.target)}</span></div>
+                    ${mzProgress(st.savedTotal / g.target * 100, 'mz-bar-goal')}
+                    <div class="mz-plan-meta"><span>${need}</span><span>الميعاد ${formatMonthLabel(g.deadlineYm)}</span></div>
+                    ${st.done ? '' : `<div class="mz-dep"><input id="mzDep_${g.id}" inputmode="decimal" placeholder="${formatCurrency(Math.ceil(st.stillNeed || st.needThis))}" aria-label="مبلغ التحويش"><select id="mzDepW_${g.id}" class="mz-wallet-select" aria-label="من محفظة"></select><button type="button" onclick="mzDepositGoal('${g.id}')">حوّش</button></div>`}
+                    <div class="mz-plan-actions"><button type="button" class="mz-danger" onclick="mzDeletePlan('goals','${g.id}')">حذف</button></div>
+                </div>`;
+            }).join('') : empty('مفيش أهداف. حط هدف وهو هيقولك تحوش كام كل شهر.');
+            mzFillWalletSelects();
+        }
+        function mzPrefillPlanForms() {
+            const ym = rootState.activeMonth;
+            ['mzGamStart', 'mzInstStart'].forEach(id => { const el = document.getElementById(id); if (el && !el.value) el.value = ym; });
+            const g = document.getElementById('mzGoalDeadline'); if (g && !g.value) g.value = ymShift(ym, 12);
+            const td = document.getElementById('mzTrDate'); if (td) td.value = defaultDateForMonth(ym);
+        }
+        function mzRenderAutoObligations() {
+            const el = document.getElementById('mzAutoObligations'); if (!el) return;
+            const ex = mzMonthExtras(getActiveMonthData(), rootState.activeMonth);
+            if (!ex.items.length) { el.innerHTML = ''; el.classList.add('hidden'); return; }
+            el.classList.remove('hidden');
+            const label = it => it.kind === 'inst' ? `${mzPlanName('قسط', it.name)} (${it.idx} من ${it.total})`
+                : it.kind === 'gam' ? `${mzPlanName('جمعية', it.name)} (${it.idx} من ${it.total})` : `قبض ${mzPlanName('جمعية', it.name)}`;
+            el.innerHTML = `<div class="mz-auto-head"><strong>بيتخصموا لوحدهم الشهر ده</strong><button type="button" onclick="mzGo('plans','mzPlansSection')">إدارة</button></div>` +
+                ex.items.map(it => `<div class="mz-auto-row"><span>${label(it)}</span><strong class="${it.kind === 'gamIn' ? 'mz-pos' : 'mz-neg'}">${it.kind === 'gamIn' ? '+' : '-'}${mzMoney(it.amount)}</strong></div>`).join('');
+        }
+
+        // الميزانية تحسب الأقساط على تصنيفها
+        function budgetActuals(m) {
+            const totals = {};
+            BUDGET_CATEGORIES.forEach(k => totals[k] = 0);
+            (m.transactions || []).forEach(tx => {
+                if (tx.type !== 'expense') return;
+                const k = BUDGET_CATEGORIES.includes(tx.category) ? tx.category : 'other';
+                totals[k] += Math.max(0, Number(tx.amount) || 0);
+            });
+            (m.fixedCommitments || []).forEach(fc => {
+                if (!fc.paid) return;
+                const k = BUDGET_CATEGORIES.includes(fc.category) ? fc.category : 'other';
+                totals[k] += Math.max(0, Number(fc.actualPaidAmount) || 0);
+            });
+            const ym = Object.keys(rootState.months).find(k => rootState.months[k] === m) || rootState.activeMonth;
+            const inst = mzMonthExtras(m, ym).installments;
+            if (inst > 0) totals.installments = (totals.installments || 0) + inst;
+            return totals;
+        }
+
+        // ---------- الديون: سداد جزئي وتنبيه بالتأخير ----------
+        function mzDebtRef(tx) { return String(tx.originalId || tx.id); }
+        function mzSettledAmount(ref) {
+            let sum = 0;
+            Object.values(rootState.months || {}).forEach(m => (m.transactions || []).forEach(tx => {
+                if (tx.type === 'debt_settlement' && String(tx.originId) === ref) sum += Number(tx.amount) || 0;
+            }));
+            return mzRound(sum);
+        }
+        function settleDebtEntry(monthKey, id, kind) {
+            const origin = rootState.months?.[monthKey]?.transactions?.find(tx => String(tx.id) === String(id));
+            if (!origin || origin.type !== kind || origin.recovered) return;
+            const amount = Number(origin.amount) || 0;
+            if (!(amount > 0)) return;
+            const ref = mzDebtRef(origin);
+            const paid = mzSettledAmount(ref);
+            const remaining = mzRound(amount - paid);
+            const action = kind === 'receivable' ? 'استرداد' : 'سداد';
+            const raw = prompt(`${action}: اكتب المبلغ (الباقي ${formatCurrency(remaining)} ج.م)`, String(remaining));
+            if (raw === null) return;
+            const val = mzRound(mzParseNumber(raw));
+            if (!(val > 0) || val > remaining + 0.01) { showToast(`اكتب مبلغ من 1 لحد ${formatCurrency(remaining)}`, 'error'); return; }
+            const today = localToday(), settlementYm = cycleKeyForDate(today);
+            if (!rootState.months[settlementYm]) rootState.months[settlementYm] = createEmptyMonth(settlementYm);
+            rootState.months[settlementYm].transactions.unshift({
+                id: newEntryId('settlement'), type: 'debt_settlement', direction: kind,
+                originId: ref, amount: val, date: today, category: 'loans',
+                desc: (kind === 'receivable' ? 'استرداد من ' : 'سداد إلى ') + (origin.personName || origin.desc || '')
+            });
+            const left = mzRound(remaining - val);
+            if (left <= 0.01) {
+                Object.values(rootState.months).forEach(m => (m.transactions || []).forEach(tx => {
+                    if (tx.type === kind && mzDebtRef(tx) === ref) { tx.recovered = true; tx.recoveredDate = today; tx.settledViaLedger = true; }
+                }));
+            }
+            saveState(); updateDashboard();
+            showToast(left > 0.01 ? `اتسجل ${action} ${mzMoney(val)}، وفاضل ${mzMoney(left)}` : `اتسجل ${action} ${mzMoney(val)}، والدين خلص ✓`);
+        }
+        function renderDebtLedger() {
+            const list = document.getElementById('globalDebtList');
+            if (!list) return;
+            const today = localToday();
+            const debts = getGlobalDebtRecords().map(d => {
+                const paid = mzSettledAmount(mzDebtRef(d));
+                const remaining = d.recovered ? 0 : Math.max(0, mzRound((Number(d.amount) || 0) - paid));
+                const overdueDays = (!d.recovered && d.expectedReturn && d.expectedReturn < today) ? mzDaysBetween(d.expectedReturn, today) : 0;
+                return { ...d, paid, remaining, overdueDays };
+            });
+            const open = kind => debts.filter(d => d.type === kind && !d.recovered);
+            const owedToMe = open('receivable').reduce((s, d) => s + d.remaining, 0);
+            const owedByMe = open('payable').reduce((s, d) => s + d.remaining, 0);
+            const net = mzRound(owedToMe - owedByMe);
+            document.getElementById('totalReceivablesAll').textContent = formatCurrency(owedToMe) + ' ج.م';
+            document.getElementById('totalPayablesAll').textContent = formatCurrency(owedByMe) + ' ج.م';
+            const netEl = document.getElementById('netDebtsTotal'), statusEl = document.getElementById('netDebtsStatus');
+            netEl.textContent = (net > 0 ? '+' : '') + formatCurrency(net) + ' ج.م';
+            netEl.className = 'block text-xl font-black ' + (net > 0 ? 'text-emerald-600 dark:text-emerald-400' : net < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-700 dark:text-slate-200');
+            statusEl.textContent = net > 0 ? 'ليك أكتر من اللي عليك' : net < 0 ? 'عليك أكتر من اللي ليك' : 'متوازن';
+            document.getElementById('ledgerTabReceivable').classList.toggle('active', activeLedgerType === 'receivable');
+            document.getElementById('ledgerTabPayable').classList.toggle('active', activeLedgerType === 'payable');
+            const visible = debts.filter(d => d.type === activeLedgerType);
+            const overdue = visible.filter(d => d.overdueDays > 0);
+            const alert = overdue.length ? `<div class="mz-overdue-alert">${overdue.length === 1 ? 'فيه دين واحد' : `فيه ${overdue.length} ديون`} عدّى ميعاده: ${overdue.map(d => escapeHTML(d.personName || d.desc || '')).join('، ')}</div>` : '';
+            list.innerHTML = alert + (visible.length ? visible.map(d => `
+                <div class="p-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 flex items-start justify-between gap-3">
+                    <div class="min-w-0 space-y-1">
+                        <div class="font-extrabold text-sm text-slate-800 dark:text-white">${escapeHTML(d.personName || d.desc || 'بدون اسم')} ${d.overdueDays > 0 ? `<span class="mz-late">متأخر ${mzCount(d.overdueDays, 'يوم', 'يومين', 'أيام', 'يوم')}</span>` : ''}</div>
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400">${escapeHTML(d.desc || '')} · ${escapeHTML(d.date || d._month)}</div>
+                        ${d.expectedReturn ? `<div class="text-[11px] text-slate-500">الميعاد: ${escapeHTML(d.expectedReturn)}</div>` : ''}
+                        <div class="text-xs font-black ${d.recovered ? 'text-emerald-600' : 'text-amber-700 dark:text-amber-400'}">${d.recovered ? 'تمت التسوية' : (d.paid > 0 ? `فاضل ${mzMoney(d.remaining)} من ${mzMoney(d.amount)}` : mzMoney(d.amount))}</div>
+                        ${!d.recovered && d.paid > 0 ? mzProgress(d.paid / d.amount * 100) : ''}
+                    </div>
+                    <div class="flex flex-col gap-2 shrink-0">
+                      ${d.recovered ? '<span class="text-[11px] font-bold text-emerald-600">✓ تمت التسوية</span>' : `<button type="button" class="rounded-xl px-3 py-2 text-white text-xs font-extrabold ${d.type === 'receivable' ? 'bg-sky-600' : 'bg-amber-600'}" onclick="settleDebtEntry('${escapeHTML(d._month)}','${escapeHTML(String(d.id))}','${d.type}')">${d.type === 'receivable' ? 'استرداد' : 'سداد'}</button>`}
+                      <button type="button" class="rounded-xl border border-slate-300 dark:border-slate-600 px-3 py-1.5 text-xs font-bold" onclick="openEditTransactionModal('${escapeHTML(String(d.id))}','${escapeHTML(d._month)}')">تعديل</button>
+                      <button type="button" class="rounded-xl border border-rose-200 text-rose-600 px-3 py-1.5 text-xs font-bold" onclick="deleteDebtEntry('${escapeHTML(d._month)}','${escapeHTML(String(d.id))}')">حذف</button>
+                    </div>
+                </div>`).join('') : '<div class="text-center text-sm text-slate-400 py-5">مفيش عمليات مسجلة</div>');
+        }
+
+        // ---------- التسجيل السريع في سطر واحد ----------
+        const MZ_KEYWORDS = {
+            food: ['غدا', 'غداء', 'فطار', 'فطور', 'عشا', 'عشاء', 'اكل', 'سوبر', 'ماركت', 'خضار', 'فاكهه', 'لحمه', 'فراخ', 'سمك', 'عيش', 'قهوه', 'شاي', 'كافيه', 'مطعم', 'بيتزا', 'كشري', 'شاورما', 'حلويات', 'طلبات', 'تموين', 'عصير', 'سندوتش', 'فول', 'طعميه', 'مخبز', 'بقاله', 'لبن', 'جبنه', 'بيض', 'مكرونه', 'ساندوتش', 'برجر', 'كريب', 'نسكافيه', 'سجاير', 'مياه معدنيه'],
+            transport: ['بنزين', 'مواصلات', 'اوبر', 'كريم', 'ديدي', 'اندرايف', 'تاكسي', 'ميكروباص', 'مترو', 'اتوبيس', 'توكتوك', 'باركنج', 'جراج', 'سولار', 'كاوتش', 'زيت', 'غسيل عربيه', 'صيانه عربيه', 'عربيه', 'قطر', 'تذكره'],
+            bills: ['كهربا', 'كهرباء', 'نت', 'انترنت', 'غاز', 'فاتوره', 'فاتورة', 'ايجار', 'اشتراك', 'كارت شحن', 'شحن', 'رصيد', 'باقه', 'تليفون ارضي', 'مياه', 'صيانه'],
+            health: ['دكتور', 'دوا', 'دواء', 'صيدليه', 'تحاليل', 'تحليل', 'اشعه', 'كشف', 'مستشفي', 'علاج', 'اسنان', 'نظاره'],
+            entertainment: ['سينما', 'خروجه', 'فسحه', 'نادي', 'جيم', 'العاب', 'بلايستيشن', 'نتفليكس', 'شاهد', 'رحله', 'مصيف', 'حفله', 'كوره', 'ملاهي'],
+            shopping: ['هدوم', 'لبس', 'تيشيرت', 'قميص', 'بنطلون', 'جاكيت', 'جزمه', 'كوتشي', 'شنطه', 'هديه', 'مشتريات', 'امازون', 'نون', 'ادوات', 'موبايل', 'سماعه', 'شاحن', 'بيرفيوم', 'برفان', 'منظفات'],
+            installments: ['قسط', 'اقساط', 'جمعيه']
+        };
+        const MZ_INCOME_WORDS = ['بونص', 'مرتب', 'راتب', 'حافز', 'مكافاه', 'دخل', 'عموله', 'اوفر', 'اوفرتايم', 'عيديه', 'قبضت', 'ارباح'];
+        const MZ_WALLET_WORDS = [
+            { words: ['فودافون كاش', 'اتصالات كاش', 'اورانج كاش', 'انستاباي', 'انستا باي', 'محفظه', 'فودافون'], wallet: 'mobile' },
+            { words: ['من البنك', 'بالفيزا', 'فيزا', 'بالكارت', 'البنك', 'بنك'], wallet: 'bank' },
+            { words: ['كاش'], wallet: 'cash' }
+        ];
+        function mzNorm(s) {
+            return String(s || '').trim().toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+                .replace(/[ً-ْـ]/g, '').replace(/\s+/g, ' ');
+        }
+        function mzHasWord(normText, word) {
+            return (' ' + normText + ' ').includes(' ' + word + ' ') || (' ' + normText + ' ').includes(' ال' + word + ' ') || (' ' + normText + ' ').includes(' ب' + word + ' ') || (' ' + normText + ' ').includes(' بال' + word + ' ');
+        }
+        function mzHistoryCategory(normDesc, type) {
+            const keys = Object.keys(rootState.months).sort().reverse();
+            for (const k of keys) {
+                for (const tx of (rootState.months[k].transactions || [])) {
+                    if (tx.type === type && tx.category && mzNorm(tx.desc) === normDesc && CATEGORIES[tx.category]) return tx.category;
+                }
+            }
+            return null;
+        }
+        function mzParseQuick(text) {
+            const res = { ok: false, error: '', type: 'expense', amount: 0, desc: '', category: 'other', wallet: 'cash', date: localToday(), person: '', dateWord: 'النهارده' };
+            if (!String(text || '').trim()) return res;
+            let t = ' ' + String(text).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g, '.').replace(/(\d)[,،](\d{3})/g, '$1$2') + ' ';
+            const nums = t.match(/\d+(?:\.\d+)?/g) || [];
+            if (nums.length === 0) { res.error = 'اكتب المبلغ، مثلاً: غدا 150'; return res; }
+            if (nums.length > 1) { res.error = 'فيه أكتر من رقم، اكتب مبلغ واحد بس'; return res; }
+            res.amount = parseFloat(nums[0]);
+            if (!(res.amount > 0)) { res.error = 'المبلغ لازم يكون أكبر من صفر'; return res; }
+            t = t.replace(nums[0], ' ').replace(/\s(ج\.?م|جنيه|جنيهات|ج)\s/g, ' ');
+            let n = mzNorm(t);
+            if (/(^| )(امبارح|امس)( |$)/.test(n)) { res.date = mzAddDays(localToday(), -1); res.dateWord = 'امبارح'; }
+            n = n.replace(/(^| )(امبارح|امس|النهارده|انهارده)(?= |$)/g, ' ');
+            for (const grp of MZ_WALLET_WORDS) {
+                const w = grp.words.find(x => (' ' + n + ' ').includes(' ' + x + ' '));
+                if (w && !(w === 'كاش' && n.includes('كارت شحن'))) { res.wallet = grp.wallet; res.walletWord = w; n = (' ' + n + ' ').replace(' ' + w + ' ', ' ').trim(); break; }
+            }
+            n = n.replace(/\s+/g, ' ').trim();
+            let m;
+            if ((m = n.match(/^(?:انا )?(?:استلفت|اتسلفت|اخدت سلفه|خدت سلفه)(?: من)? ?(.*)$/))) {
+                res.type = 'payable'; res.person = (m[1] || '').trim(); res.category = 'loans';
+                res.desc = res.person ? `سلفة من ${res.person}` : 'سلفة';
+            } else if ((m = n.match(/^(?:سلفت|اديت سلفه|ادين)(?: ل| لـ)? ?(.*)$/))) {
+                res.type = 'receivable'; res.person = (m[1] || '').replace(/^ل/, '').trim(); res.category = 'loans';
+                res.desc = res.person ? `سلفة لـ ${res.person}` : 'سلفة';
+            } else {
+                if (MZ_INCOME_WORDS.some(w => mzHasWord(n, w))) res.type = 'income';
+                res.desc = n;
+                const hist = n ? mzHistoryCategory(n, res.type) : null;
+                if (hist) res.category = hist;
+                else if (res.type === 'expense') {
+                    const found = Object.entries(MZ_KEYWORDS).find(([, words]) => words.some(w => mzHasWord(n, w)));
+                    res.category = found ? found[0] : 'other';
+                } else res.category = 'other';
+                if (!res.desc) res.desc = (CATEGORIES[res.category] || CATEGORIES.other).label;
+            }
+            // الوصف بالشكل اللي المستخدم كتبه (من غير الرقم وكلمات المحفظة والتاريخ)
+            if (res.type === 'expense' || res.type === 'income') {
+                let original = String(text).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/(\d)[,،](\d{3})/g, '$1$2').replace(/\d+(?:[.٫]\d+)?/, ' ');
+                original = original.replace(/(^|\s)(ج\.?م|جنيه|جنيهات|ج|امبارح|إمبارح|أمس|امس|النهارده|النهاردة|انهارده)(?=\s|$)/g, ' ');
+                MZ_WALLET_WORDS.forEach(g => g.words.forEach(w => { if (w === res.walletWord) original = original.replace(w, ' '); }));
+                const cleaned = original.replace(/\s+/g, ' ').trim();
+                if (cleaned && mzNorm(cleaned) === n) res.desc = cleaned;
+            }
+            if (res.person) {
+                const origTokens = String(text).split(/\s+/).filter(Boolean);
+                res.person = res.person.split(' ').map(pt => origTokens.find(o => mzNorm(o) === pt) || pt).join(' ');
+                res.desc = res.type === 'payable' ? `سلفة من ${res.person}` : `سلفة لـ ${res.person}`;
+            }
+            res.ok = true;
+            return res;
+        }
+        let mzQuickOverride = {};
+        let mzQuickLast = null;
+        function mzQuickInput() {
+            const input = document.getElementById('mzQuickInput'); if (!input) return;
+            const p = mzParseQuick(input.value);
+            Object.assign(p, mzQuickOverride);
+            if (mzQuickOverride.type && (mzQuickOverride.type === 'receivable' || mzQuickOverride.type === 'payable') && !mzQuickOverride.category) p.category = 'loans';
+            mzQuickLast = p;
+            const box = document.getElementById('mzQuickPreview');
+            const btn = document.getElementById('mzQuickSave');
+            if (!input.value.trim()) { box.innerHTML = '<span class="mz-q-hint">اكتب الوصف والمبلغ، زي "غدا 150" أو "بنزين 300 فيزا" أو "سلفت أحمد 200"</span>'; btn.disabled = true; return; }
+            if (!p.ok) { box.innerHTML = `<span class="mz-q-error">${escapeHTML(p.error)}</span>`; btn.disabled = true; return; }
+            btn.disabled = false;
+            const typeOpts = [['expense', 'مصروف'], ['income', 'دخل'], ['receivable', 'ليا عند حد'], ['payable', 'عليا لحد']]
+                .map(([v, l]) => `<option value="${v}" ${p.type === v ? 'selected' : ''}>${l}</option>`).join('');
+            const catOpts = Object.keys(CATEGORIES).map(k => `<option value="${k}" ${p.category === k ? 'selected' : ''}>${escapeHTML(CATEGORIES[k].label)}</option>`).join('');
+            const walletOpts = MZ_WALLETS.map(w => `<option value="${w.id}" ${p.wallet === w.id ? 'selected' : ''}>${w.name}</option>`).join('');
+            box.innerHTML = `
+                <span class="mz-q-amount ${p.type === 'income' || p.type === 'payable' ? 'mz-pos' : 'mz-neg'}">${mzMoney(p.amount)}</span>
+                <span class="mz-q-desc">${escapeHTML(p.desc)}</span>
+                <select aria-label="النوع" onchange="mzQuickSet('type',this.value)">${typeOpts}</select>
+                <select aria-label="التصنيف" onchange="mzQuickSet('category',this.value)">${catOpts}</select>
+                <select aria-label="المحفظة" onchange="mzQuickSet('wallet',this.value)">${walletOpts}</select>
+                <span class="mz-q-date">${p.dateWord === 'امبارح' ? 'امبارح' : 'النهارده'}</span>`;
+        }
+        function mzQuickSet(k, v) { mzQuickOverride[k] = v; if (k === 'type' && (v === 'expense' || v === 'income') && mzQuickLast && mzQuickLast.category === 'loans') mzQuickOverride.category = 'other'; mzQuickInput(); }
+        function mzQuickSave() {
+            mzQuickInput();
+            const p = mzQuickLast;
+            if (!p || !p.ok) { showToast(p && p.error ? p.error : 'اكتب الوصف والمبلغ', 'error'); return; }
+            const tx = { id: newEntryId('tx'), desc: p.desc, amount: p.amount, type: p.type, category: p.category, date: p.date };
+            if (p.wallet && p.wallet !== 'cash') tx.wallet = p.wallet;
+            if (p.type === 'receivable' || p.type === 'payable') { tx.personName = p.person; tx.expectedReturn = ''; tx.recovered = false; }
+            const ym = mzAddMonthTx(tx);
+            saveState(); renderMonthSelector(); updateDashboard();
+            document.getElementById('mzQuickInput').value = '';
+            mzQuickOverride = {}; mzQuickInput();
+            const sign = (p.type === 'income' || p.type === 'payable') ? '+' : '-';
+            showToast(`اتسجل: ${p.desc} ${sign}${mzMoney(p.amount)} (${(CATEGORIES[p.category] || CATEGORIES.other).label})${ym !== rootState.activeMonth ? ` في ${formatMonthLabel(ym)}` : ''}`);
+        }
+        function openQuickEntry(kind) {
+            if (kind === 'borrowing') {
+                switchMobileScreen('salary');
+                const f = document.getElementById('borrowAmountInput');
+                if (f) requestAnimationFrame(() => f.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+                return;
+            }
+            switchMobileScreen('activity');
+            const q = document.getElementById('mzQuickInput');
+            if (q) requestAnimationFrame(() => { q.scrollIntoView({ block: 'center', behavior: 'smooth' }); q.focus(); });
+        }
+
+        // ---------- تحليل الشهر ----------
+        function mzMonthSummary(ym) {
+            const m = rootState.months[ym]; if (!m) return null;
+            const salary = parseFloat(m.monthlySalary) || 0;
+            const netSalary = Math.max(0, salary - (salary / 30) * (parseFloat(m.deductionDays) || 0));
+            let bonus = 0, varSpent = 0, fixedPaid = 0; const byCat = {};
+            const addCat = (k, v) => { byCat[k] = (byCat[k] || 0) + v; };
+            (m.transactions || []).forEach(tx => {
+                const a = Math.max(0, Number(tx.amount) || 0);
+                if (tx.type === 'expense') { varSpent += a; addCat(tx.category || 'other', a); }
+                else if (tx.type === 'income') bonus += a;
+            });
+            (m.fixedCommitments || []).forEach(fc => { if (fc.paid) { const a = Number(fc.actualPaidAmount) || 0; fixedPaid += a; addCat(fc.category || 'bills', a); } });
+            const ex = mzMonthExtras(m, ym);
+            if (ex.installments) addCat('installments', ex.installments);
+            const income = netSalary + bonus;
+            const consumption = varSpent + fixedPaid + ex.installments;
+            return { ym, income, netSalary, bonus, varSpent, fixedPaid, inst: ex.installments, saving: ex.goalDeposits + ex.gamOut, consumption, byCat };
+        }
+        // مصاريف الشهر بتاريخها (اليومي + الالتزامات المدفوعة)
+        function mzDatedSpending(ym) {
+            const m = rootState.months[ym]; if (!m) return [];
+            const r = cycleRange(ym), out = [];
+            (m.transactions || []).forEach(tx => { if (tx.type === 'expense') out.push({ date: tx.date, amount: Math.max(0, Number(tx.amount) || 0), category: tx.category || 'other', desc: tx.desc || '', kind: 'var' }); });
+            (m.fixedCommitments || []).forEach(fc => { if (fc.paid) out.push({ date: fc.paidDate || r.start, amount: Number(fc.actualPaidAmount) || 0, category: fc.category || 'bills', desc: fc.name, kind: 'fixed' }); });
+            const ex = mzMonthExtras(m, ym);
+            ex.items.filter(i => i.kind === 'inst').forEach(i => out.push({ date: r.start, amount: i.amount, category: 'installments', desc: i.name, kind: 'inst' }));
+            return out;
+        }
+        function mzCount(n, one, two, few, many) { return n === 1 ? one : n === 2 ? two : n <= 10 ? `${n} ${few}` : `${n} ${many}`; }
+        function mzPlainName(prefix, name) { return mzNorm(name).startsWith(mzNorm(prefix)) ? name : `${prefix} ${name}`; }
+        function mzPlanName(prefix, name) { return mzNorm(name).startsWith(mzNorm(prefix)) ? escapeHTML(name) : `${prefix} ${escapeHTML(name)}`; }
+        function mzTimes(n) { return n === 2 ? 'مرتين' : n <= 10 ? `${n} مرات` : `${n} مرة`; }
+        function mzPct(a, b) { return b > 0 ? Math.round(a / b * 100) : 0; }
+        function mzCatLabel(k) { return (CATEGORIES[k] || CATEGORIES.other).label; }
+        function mzCatColor(k) { return (CATEGORIES[k] || CATEGORIES.other).color; }
+
+        function renderCategoryAnalytics() {
+            mzRenderAnalytics();
+            mzRenderPlans();
+            mzRenderWallets();
+            mzRenderAutoObligations();
+        }
+        function mzRenderAnalytics() {
+            const hero = document.getElementById('mzHero'); if (!hero) return;
+            const ym = rootState.activeMonth, m = getActiveMonthData(), d = window.mzDash || {};
+            const { start, end } = cycleRange(ym), today = localToday();
+            const totalDays = mzDaysBetween(start, end) + 1;
+            const isCurrent = today >= start && today <= end;
+            const dayIndex = isCurrent ? mzDaysBetween(start, today) + 1 : (today > end ? totalDays : 0);
+            const spend = mzDatedSpending(ym);
+            const varSpend = spend.filter(s => s.kind === 'var');
+            const cut = isCurrent ? today : end;
+            const varSoFar = varSpend.filter(s => s.date <= cut).reduce((a, s) => a + s.amount, 0);
+            document.getElementById('mzCycleLabel').textContent = `${mzShortDate(start)} - ${mzShortDate(end)}`;
+
+            // 1 + 2: مسموحلك النهارده وتوقع آخر الشهر
+            const cash = Number(d.cashInHand) || 0;
+            const goalsReserve = mzGoalsReserve(ym);
+            const reserved = (Number(d.fixedUnpaidReservedTotal) || 0) + goalsReserve;
+            if (isCurrent) {
+                const daysLeft = totalDays - dayIndex + 1;
+                const spentToday = varSpend.filter(s => s.date === today).reduce((a, s) => a + s.amount, 0);
+                const base = cash + spentToday - reserved;
+                const daily = base / daysLeft;
+                const leftToday = daily - spentToday;
+                const avgDaily = varSoFar / dayIndex;
+                const projected = cash - reserved - avgDaily * (daysLeft - 1);
+                const bigCls = base <= 0 || leftToday < 0 ? 'mz-hero-bad' : '';
+                const big = base <= 0 ? '0 ج.م' : leftToday < 0 ? `-${mzMoney0(Math.abs(leftToday))}` : mzMoney0(leftToday);
+                const sub = base <= 0
+                    ? `الكاش مش مغطي المحجوز للالتزامات والأهداف، ناقص ${mzMoney0(Math.abs(base))}`
+                    : leftToday < 0 ? `عدّيت حد النهارده. حدك ${mzMoney0(daily)} في اليوم، وصرفت ${mzMoney0(spentToday)}`
+                    : `حدك ${mzMoney0(daily)} في اليوم لحد ${mzShortDate(end)}${spentToday > 0 ? `، وصرفت النهارده ${mzMoney0(spentToday)}` : ''}`;
+                const forecast = dayIndex < 2 && varSoFar === 0 ? 'التوقع هيظهر بعد ما تسجل مصاريف كام يوم'
+                    : projected >= 0 ? `لو كملت بنفس معدلك (${mzMoney0(avgDaily)} في اليوم) هيفضلك <b class="mz-pos">${mzMoney0(projected)}</b> آخر الدورة`
+                    : `لو كملت بنفس معدلك (${mzMoney0(avgDaily)} في اليوم) هتخلص الدورة بعجز <b class="mz-neg">${mzMoney0(Math.abs(projected))}</b>`;
+                hero.innerHTML = `
+                    <span class="mz-hero-label">مسموحلك تصرف النهارده</span>
+                    <strong class="mz-hero-num ${bigCls}">${big}</strong>
+                    <p class="mz-hero-sub">${sub}</p>
+                    <div class="mz-hero-day">${mzProgress(dayIndex / totalDays * 100, 'mz-bar-light')}<span>اليوم ${dayIndex} من ${totalDays}</span></div>
+                    <p class="mz-hero-fore">${forecast}</p>
+                    ${reserved > 0 ? `<p class="mz-hero-note">محسوب بعد ما شلنا ${mzMoney0(reserved)} للالتزامات اللي لسه ما اتدفعتش${goalsReserve > 0 ? ' والتحويش' : ''}</p>` : ''}`;
+            } else {
+                const s = mzMonthSummary(ym);
+                const saved = s.income - s.consumption;
+                hero.innerHTML = today < start
+                    ? `<span class="mz-hero-label">الشهر ده لسه ما بدأش</span><strong class="mz-hero-num">${mzShortDate(start)}</strong><p class="mz-hero-sub">التحليل هيظهر مع أول مصروف</p>`
+                    : `<span class="mz-hero-label">ملخص ${formatMonthLabel(ym)}</span>
+                       <strong class="mz-hero-num">${mzMoney0(s.consumption)}</strong>
+                       <p class="mz-hero-sub">إجمالي الصرف، يعني ${mzMoney0(s.consumption / totalDays)} في اليوم</p>
+                       ${s.income > 0 ? `<p class="mz-hero-fore">${saved >= 0 ? `وفرت <b class="mz-pos">${mzMoney0(saved)}</b> (${mzPct(saved, s.income)}% من الدخل)` : `صرفت أكتر من دخلك بـ <b class="mz-neg">${mzMoney0(-saved)}</b>`}</p>` : ''}`;
+            }
+
+            // ملاحظات الشهر: 3 + 4 + 5 + 6
+            const notes = [];
+            const prevYm = getPreviousMonthKey(ym);
+            if (prevYm && dayIndex > 0) {
+                const pr = cycleRange(prevYm);
+                const prevCut = mzAddDays(pr.start, dayIndex - 1) > pr.end ? pr.end : mzAddDays(pr.start, dayIndex - 1);
+                const prevSpend = mzDatedSpending(prevYm).filter(s => s.date <= prevCut);
+                const curSpend = spend.filter(s => s.date <= cut);
+                const cur = curSpend.reduce((a, s) => a + s.amount, 0), prev = prevSpend.reduce((a, s) => a + s.amount, 0);
+                if (cur > 0 || prev > 0) {
+                    const diff = cur - prev;
+                    notes.push({ tone: diff > 0 ? 'warn' : 'good', text: `لحد يوم ${dayIndex} صرفت ${mzMoney0(cur)}، و${mzMonthShort(prevYm)} لحد نفس اليوم كان ${mzMoney0(prev)}${prev > 0 ? ` (${diff >= 0 ? '+' : ''}${mzPct(diff, prev)}%)` : ''}` });
+                    const byC = (arr) => arr.reduce((o, s) => (o[s.category] = (o[s.category] || 0) + s.amount, o), {});
+                    const cc = byC(curSpend), pc = byC(prevSpend);
+                    const diffs = Object.keys({ ...cc, ...pc }).map(k => [k, (cc[k] || 0) - (pc[k] || 0)]).sort((a, b) => b[1] - a[1]);
+                    if (diffs.length && diffs[0][1] > 0) notes.push({ tone: 'warn', text: `أكتر زيادة في ${mzCatLabel(diffs[0][0])}: +${mzMoney0(diffs[0][1])} عن ${mzMonthShort(prevYm)}` });
+                    const best = diffs[diffs.length - 1];
+                    if (best && best[1] < 0) notes.push({ tone: 'good', text: `أكتر توفير في ${mzCatLabel(best[0])}: ${mzMoney0(Math.abs(best[1]))} أقل من ${mzMonthShort(prevYm)}` });
+                }
+            }
+            const limits = (m.budgets && typeof m.budgets === 'object' && !Array.isArray(m.budgets)) ? m.budgets : {};
+            const actual = budgetActuals(m);
+            const timePct = totalDays ? dayIndex / totalDays : 1;
+            const budgetNotes = [];
+            Object.keys(limits).forEach(k => {
+                const lim = Number(limits[k]); if (!(lim > 0)) return;
+                const sp = actual[k] || 0, pct = sp / lim;
+                if (pct >= 1) budgetNotes.push({ w: 2 + pct, tone: 'bad', text: `${mzCatLabel(k)} عدّى ميزانيته بـ ${mzMoney0(sp - lim)}` });
+                else if (pct > timePct + 0.1) budgetNotes.push({ w: pct - timePct, tone: 'warn', text: `${mzCatLabel(k)}: صرفت ${mzPct(sp, lim)}% من ميزانيته وإحنا في ${Math.round(timePct * 100)}% من الشهر` });
+            });
+            budgetNotes.sort((a, b) => b.w - a.w).slice(0, 3).forEach(n => notes.push(n));
+            if (Object.keys(limits).length && !budgetNotes.length && dayIndex > 0) notes.push({ tone: 'good', text: 'كل الميزانيات ماشية أبطأ من الوقت، كمّل كده' });
+            const groups = {};
+            varSpend.forEach(s => { const k = mzNorm(s.desc); if (!k) return; (groups[k] = groups[k] || { desc: s.desc, sum: 0, count: 0 }); groups[k].sum += s.amount; groups[k].count++; });
+            Object.values(groups).filter(g => g.count >= 2).sort((a, b) => b.sum - a.sum).slice(0, 3)
+                .forEach(g => notes.push({ tone: 'info', text: `${escapeHTML(g.desc)}: ${mzTimes(g.count)} بـ ${mzMoney0(g.sum)}، متوسط ${mzMoney0(g.sum / g.count)} للمرة` }));
+            const small = varSpend.filter(s => s.amount < 100);
+            const varTotal = varSpend.reduce((a, s) => a + s.amount, 0);
+            if (small.length >= 3) {
+                const ss = small.reduce((a, s) => a + s.amount, 0);
+                notes.push({ tone: 'info', text: `${small.length} ${small.length <= 10 ? 'مصاريف صغيرة' : 'مصروف صغير'} تحت 100 جنيه، مجموعهم ${mzMoney0(ss)} (${mzPct(ss, varTotal)}% من مصاريفك اليومية)` });
+            }
+            document.getElementById('mzInsights').innerHTML = notes.length
+                ? notes.map(n => `<li class="mz-note mz-${n.tone}">${n.text}</li>`).join('')
+                : '<li class="mz-note mz-info">سجّل مصاريف أكتر وهتظهر هنا ملاحظات عن صرفك</li>';
+
+            // 7: تقويم الصرف
+            const byDay = {};
+            spend.filter(s => s.kind !== 'inst').forEach(s => { byDay[s.date] = (byDay[s.date] || 0) + s.amount; });
+            const max = Math.max(0, ...Object.values(byDay));
+            const startDow = new Date(`${start}T12:00:00`).getDay();
+            let cells = ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'].map(x => `<span class="mz-cal-h">${x}</span>`).join('');
+            for (let i = 0; i < startDow; i++) cells += '<span></span>';
+            for (let i = 0; i < totalDays; i++) {
+                const ds = mzAddDays(start, i), v = byDay[ds] || 0;
+                const lvl = v <= 0 ? 0 : Math.max(1, Math.ceil(v / max * 4));
+                cells += `<button type="button" class="mz-cal-d mz-l${lvl} ${ds === today ? 'mz-today' : ''} ${ds > today ? 'mz-future' : ''}" title="${mzDayLabel(ds)}: ${mzMoney0(v)}" aria-label="${mzDayLabel(ds)}: ${mzMoney0(v)}" onclick="mzOpenDay('${ds}')">${new Date(`${ds}T12:00:00`).getDate()}</button>`;
+            }
+            document.getElementById('mzHeatmap').innerHTML = cells;
+            const wd = Array(7).fill(0), wn = Array(7).fill(0);
+            for (let i = 0; i < Math.max(dayIndex, 0); i++) { const ds = mzAddDays(start, i), dow = new Date(`${ds}T12:00:00`).getDay(); wn[dow]++; }
+            varSpend.filter(s => s.date <= cut).forEach(s => { wd[new Date(`${s.date}T12:00:00`).getDay()] += s.amount; });
+            const avgs = wd.map((v, i) => wn[i] ? v / wn[i] : 0);
+            const topDow = avgs.indexOf(Math.max(...avgs));
+            document.getElementById('mzWeekday').innerHTML = Math.max(...avgs) > 0
+                ? `أكتر يوم بتصرف فيه: <b>${ARABIC_DAYS[topDow]}</b>، متوسط ${mzMoney0(avgs[topDow])}. دوس على أي يوم تشوف حركاته.`
+                : 'الأيام بتغمق كل ما الصرف يزيد. دوس على أي يوم تشوف حركاته.';
+
+            // 8: الدخل راح فين + نسبة التوفير آخر 6 شهور
+            const s = mzMonthSummary(ym);
+            const splitEl = document.getElementById('mzSplit');
+            if (s.income > 0) {
+                const fixed = s.fixedPaid + s.inst, variable = s.varSpent, saving = s.saving;
+                const rest = s.income - fixed - variable - saving;
+                const parts = [['ثابت وأقساط', fixed, '#8b76b3'], ['مصاريف يومية', variable, '#d9826b'], ['تحويش وجمعيات', saving, '#3d9a8b'], [rest >= 0 ? 'باقي' : 'عجز', Math.abs(rest), rest >= 0 ? '#c9c3d6' : '#c2415b']];
+                const base = Math.max(s.income, fixed + variable + saving);
+                splitEl.innerHTML = `<div class="mz-stack">${parts.filter(p => p[1] > 0).map(p => `<span style="width:${p[1] / base * 100}%;background:${p[2]}" title="${p[0]}"></span>`).join('')}</div>
+                    <ul class="mz-legend">${parts.map(p => `<li><i style="background:${p[2]}"></i>${p[0]} <b>${mzPct(p[1], s.income)}%</b> <small>${mzMoney0(p[1])}</small></li>`).join('')}</ul>
+                    <p class="mz-small">من دخل ${mzMoney0(s.income)} (صافي الراتب${s.bonus > 0 ? ' والبونص' : ''})</p>`;
+            } else splitEl.innerHTML = '<p class="mz-empty">سجّل الراتب في شاشة الراتب علشان يظهر التقسيم</p>';
+            const last6 = Object.keys(rootState.months).filter(k => k <= ym).sort().slice(-6);
+            const rates = last6.map(k => { const x = mzMonthSummary(k); return { k, rate: x.income > 0 ? (x.income - x.consumption) / x.income : null }; });
+            const maxR = Math.max(0.01, ...rates.filter(r => r.rate !== null).map(r => Math.abs(r.rate)));
+            document.getElementById('mzSavingTrend').innerHTML = rates.some(r => r.rate !== null) ? `<p class="mz-sub-h">نسبة التوفير آخر ${rates.length} شهور</p><div class="mz-cols">${rates.map(r => `
+                <div class="mz-col ${r.k === ym ? 'mz-col-cur' : ''}"><small>${r.rate === null ? '-' : Math.round(r.rate * 100) + '%'}</small><span class="${r.rate !== null && r.rate < 0 ? 'mz-col-neg' : ''}" style="height:${r.rate === null ? 2 : Math.max(3, Math.abs(r.rate) / maxR * 56)}px"></span><em>${mzMonthShort(r.k)}</em></div>`).join('')}</div>` : '';
+
+            // 9: التصنيفات واتجاهها آخر 6 شهور
+            const sums = last6.map(k => mzMonthSummary(k).byCat);
+            const cur = sums[sums.length - 1] || {}, prevC = sums.length > 1 ? sums[sums.length - 2] : null;
+            const cats = [...new Set(sums.flatMap(o => Object.keys(o)))]
+                .sort((a, b) => (cur[b] || 0) - (cur[a] || 0) || sums.reduce((t, o) => t + (o[b] || 0), 0) - sums.reduce((t, o) => t + (o[a] || 0), 0)).slice(0, 7);
+            const curTotal = Object.values(cur).reduce((a, v) => a + v, 0);
+            document.getElementById('mzCatTrends').innerHTML = cats.length ? cats.map(k => {
+                const vals = sums.map(o => o[k] || 0), mx = Math.max(1, ...vals), c = cur[k] || 0;
+                const ch = prevC && (prevC[k] || 0) > 0 ? Math.round((c - prevC[k]) / prevC[k] * 100) : null;
+                return `<div class="mz-cat">
+                    <div class="mz-cat-name"><i style="background:${mzCatColor(k)}"></i><span>${escapeHTML(mzCatLabel(k))}</span></div>
+                    <div class="mz-spark">${vals.map((v, i) => `<span style="height:${Math.max(2, v / mx * 26)}px;background:${mzCatColor(k)};opacity:${i === vals.length - 1 ? 1 : .35}" title="${mzMonthShort(last6[i])}: ${mzMoney0(v)}"></span>`).join('')}</div>
+                    <div class="mz-cat-val"><b>${mzMoney0(c)}</b><small>${mzPct(c, curTotal)}%${ch === null || ch === 0 ? '' : ` · <span class="${ch > 0 ? 'mz-neg' : 'mz-pos'}">${ch > 0 ? 'أكتر' : 'أقل'} ${Math.abs(ch)}%</span>`}</small></div>
+                </div>`;
+            }).join('') : '<p class="mz-empty">مفيش مصاريف مسجلة لسه</p>';
+        }
+        function mzOpenDay(ds) {
+            filterBySpecificDate(ds);
+            mzGo('activity', 'transactionsListContainer');
+            if (mzIsMobile()) requestAnimationFrame(() => document.getElementById('transactionsListContainer')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+        }
+
+        // ---------- قفل التطبيق: رقم سري + بصمة ----------
+        const MZ_LOCK_KEY = 'mahfazty_lock_v1';
+        let mzPinEntry = '', mzLockFails = 0, mzLockUntil = 0, mzHiddenAt = 0, mzUnlocked = false;
+        function mzLockCfg() { try { return JSON.parse(localStorage.getItem(MZ_LOCK_KEY) || 'null'); } catch (e) { return null; } }
+        function mzB64(buf) { return btoa(String.fromCharCode(...new Uint8Array(buf))); }
+        function mzFromB64(s) { return Uint8Array.from(atob(s), c => c.charCodeAt(0)); }
+        async function mzHash(pin, salt) {
+            const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt}:${pin}`));
+            return mzB64(buf);
+        }
+        function mzShowLock() {
+            const cfg = mzLockCfg(), el = document.getElementById('mzLock');
+            if (!cfg || !el) return;
+            mzUnlocked = false; mzPinEntry = ''; mzUpdateDots();
+            el.hidden = false; document.body.classList.add('mz-locked');
+            document.getElementById('mzLockBio').hidden = !cfg.cred;
+            document.getElementById('mzLockMsg').textContent = 'اكتب الرقم السري';
+            if (cfg.cred) setTimeout(mzBioUnlock, 250);
+        }
+        function mzHideLock() {
+            const el = document.getElementById('mzLock'); if (el) el.hidden = true;
+            document.body.classList.remove('mz-locked'); mzUnlocked = true; mzLockFails = 0;
+        }
+        function mzUpdateDots() {
+            document.querySelectorAll('#mzLockDots i').forEach((d, i) => d.classList.toggle('on', i < mzPinEntry.length));
+        }
+        async function mzLockKey(k) {
+            const msg = document.getElementById('mzLockMsg');
+            if (Date.now() < mzLockUntil) { msg.textContent = `استنى ${Math.ceil((mzLockUntil - Date.now()) / 1000)} ثانية`; return; }
+            if (k === 'del') { mzPinEntry = mzPinEntry.slice(0, -1); mzUpdateDots(); return; }
+            if (mzPinEntry.length >= 4) return;
+            mzPinEntry += k; mzUpdateDots();
+            if (mzPinEntry.length < 4) return;
+            const cfg = mzLockCfg();
+            const ok = cfg && (await mzHash(mzPinEntry, cfg.salt)) === cfg.hash;
+            if (ok) { mzHideLock(); return; }
+            mzLockFails++; mzPinEntry = '';
+            const box = document.getElementById('mzLockBox'); box.classList.remove('mz-shake'); void box.offsetWidth; box.classList.add('mz-shake');
+            setTimeout(mzUpdateDots, 150);
+            if (mzLockFails >= 5) { mzLockUntil = Date.now() + 30000; mzLockFails = 0; msg.textContent = 'غلط 5 مرات. استنى 30 ثانية'; }
+            else msg.textContent = `الرقم غلط، فاضل ${5 - mzLockFails} محاولات`;
+        }
+        async function mzBioAvailable() {
+            try { return !!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch (e) { return false; }
+        }
+        async function mzBioUnlock() {
+            const cfg = mzLockCfg(); if (!cfg || !cfg.cred) return;
+            try {
+                await navigator.credentials.get({ publicKey: {
+                    challenge: crypto.getRandomValues(new Uint8Array(32)),
+                    allowCredentials: [{ type: 'public-key', id: mzFromB64(cfg.cred) }],
+                    userVerification: 'required', timeout: 60000
+                } });
+                mzHideLock();
+            } catch (e) { document.getElementById('mzLockMsg').textContent = 'البصمة ما اشتغلتش، اكتب الرقم السري'; }
+        }
+        function mzForgotPin() {
+            if (!confirm('هيتمسح القفل وبيانات الجهاز ده، وبعدها البيانات هتنزل تاني من السحابة. أي تعديل ما اترفعش للسحابة هيضيع. تكمل؟')) return;
+            localStorage.removeItem(MZ_LOCK_KEY); localStorage.removeItem(STORAGE_KEY);
+            location.reload();
+        }
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') mzHiddenAt = Date.now();
+            else if (mzLockCfg() && mzHiddenAt && Date.now() - mzHiddenAt > 60000) mzShowLock();
+        });
+        async function mzOpenLockSettings() {
+            const cfg = mzLockCfg(), box = document.getElementById('mzLockSettingsBody');
+            const bio = await mzBioAvailable();
+            box.innerHTML = !cfg ? `
+                <p class="mz-small">الرقم السري بيتحفظ على الجهاز ده بس، ومحدش يقدر يفتح التطبيق من غيره.</p>
+                <input id="mzPin1" type="password" inputmode="numeric" maxlength="4" placeholder="رقم من 4 أرقام" autocomplete="new-password">
+                <input id="mzPin2" type="password" inputmode="numeric" maxlength="4" placeholder="اكتبه تاني" autocomplete="new-password">
+                <button type="button" class="mz-primary" onclick="mzSetPin()">فعّل القفل</button>`
+                : `
+                <p class="mz-small">القفل شغال${cfg.cred ? ' بالرقم والبصمة' : ' بالرقم السري'}. بيقفل لما تفتح التطبيق أو ترجعله بعد دقيقة.</p>
+                ${bio ? (cfg.cred ? `<button type="button" onclick="mzToggleBio(false)">إلغاء البصمة</button>` : `<button type="button" class="mz-primary" onclick="mzToggleBio(true)">فعّل البصمة</button>`) : '<p class="mz-small">الجهاز ده مش بيدعم البصمة من المتصفح.</p>'}
+                <input id="mzPinCur" type="password" inputmode="numeric" maxlength="4" placeholder="الرقم الحالي (للتغيير أو الإلغاء)" autocomplete="current-password">
+                <input id="mzPin1" type="password" inputmode="numeric" maxlength="4" placeholder="رقم جديد" autocomplete="new-password">
+                <button type="button" onclick="mzChangePin()">غيّر الرقم</button>
+                <button type="button" class="mz-danger" onclick="mzDisableLock()">إلغاء القفل</button>`;
+            document.getElementById('mzLockSettings').classList.remove('hidden');
+        }
+        function mzCloseLockSettings() { document.getElementById('mzLockSettings').classList.add('hidden'); }
+        function mzPinOk(p) { return /^\d{4}$/.test(String(p).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))); }
+        function mzPinNorm(p) { return String(p).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)); }
+        async function mzSetPin() {
+            const a = mzPinNorm(document.getElementById('mzPin1').value), b = mzPinNorm(document.getElementById('mzPin2').value);
+            if (!mzPinOk(a)) { showToast('الرقم لازم يكون 4 أرقام', 'error'); return; }
+            if (a !== b) { showToast('الرقمين مش زي بعض', 'error'); return; }
+            const salt = mzB64(crypto.getRandomValues(new Uint8Array(16)));
+            localStorage.setItem(MZ_LOCK_KEY, JSON.stringify({ salt, hash: await mzHash(a, salt) }));
+            showToast('القفل اتفعل'); mzOpenLockSettings();
+        }
+        async function mzCheckCur() {
+            const cfg = mzLockCfg(), cur = mzPinNorm(document.getElementById('mzPinCur')?.value || '');
+            return !!cfg && (await mzHash(cur, cfg.salt)) === cfg.hash;
+        }
+        async function mzChangePin() {
+            if (!(await mzCheckCur())) { showToast('الرقم الحالي غلط', 'error'); return; }
+            const a = mzPinNorm(document.getElementById('mzPin1').value);
+            if (!mzPinOk(a)) { showToast('الرقم الجديد لازم يكون 4 أرقام', 'error'); return; }
+            const cfg = mzLockCfg(); cfg.salt = mzB64(crypto.getRandomValues(new Uint8Array(16))); cfg.hash = await mzHash(a, cfg.salt);
+            localStorage.setItem(MZ_LOCK_KEY, JSON.stringify(cfg)); showToast('الرقم اتغير'); mzOpenLockSettings();
+        }
+        async function mzDisableLock() {
+            if (!(await mzCheckCur())) { showToast('اكتب الرقم الحالي الأول', 'error'); return; }
+            localStorage.removeItem(MZ_LOCK_KEY); showToast('القفل اتلغى'); mzOpenLockSettings();
+        }
+        async function mzToggleBio(on) {
+            const cfg = mzLockCfg(); if (!cfg) return;
+            if (!on) { delete cfg.cred; localStorage.setItem(MZ_LOCK_KEY, JSON.stringify(cfg)); showToast('البصمة اتلغت'); mzOpenLockSettings(); return; }
+            try {
+                const cred = await navigator.credentials.create({ publicKey: {
+                    challenge: crypto.getRandomValues(new Uint8Array(32)),
+                    rp: { name: 'محفظتي' },
+                    user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'mahfazty', displayName: 'محفظتي' },
+                    pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+                    authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' },
+                    timeout: 60000
+                } });
+                cfg.cred = mzB64(cred.rawId); localStorage.setItem(MZ_LOCK_KEY, JSON.stringify(cfg));
+                showToast('البصمة اتفعلت'); mzOpenLockSettings();
+            } catch (e) { showToast('ما قدرناش نفعّل البصمة على الجهاز ده', 'error'); }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            mzFillWalletSelects();
+            mzPrefillPlanForms();
+            const q = document.getElementById('mzQuickInput');
+            if (q) {
+                q.addEventListener('input', mzQuickInput);
+                q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); mzQuickSave(); } });
+                mzQuickInput();
+            }
+            updateDashboard();
+        });
+
+</script>
 </body>
 </html>
