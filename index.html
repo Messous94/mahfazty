@@ -2003,12 +2003,48 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
             document.getElementById('newMonthModal').classList.add('hidden');
         }
 
+        function calculateMonthClosingCash(ym) {
+            const m = rootState.months[ym];
+            if (!m) return 0;
+            const salary = Number(m.monthlySalary) || 0;
+            const netSalary = Math.max(0, salary - (salary / 30) * (Number(m.deductionDays) || 0));
+            const borrowed = (m.borrowings || []).reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+            const salaryCash = m.salaryReceived ? netSalary - borrowed : 0;
+            const fixedPaid = (m.fixedCommitments || []).reduce((sum, item) => sum + (item.paid ? (Number(item.actualPaidAmount) || 0) : 0), 0);
+            let expenses = 0, bonus = 0, lent = 0, payable = 0, collected = 0, paid = 0, oldRecovered = 0;
+            (m.transactions || []).forEach(tx => {
+                const amount = Math.max(0, Number(tx.amount) || 0);
+                if (tx.type === 'expense') expenses += amount;
+                if (tx.type === 'income') bonus += amount;
+                if (tx.type === 'receivable' && !tx.carriedOver && (!tx.recovered || tx.settledViaLedger)) lent += amount;
+                if (tx.type === 'payable') payable += amount;
+                if (tx.type === 'debt_settlement') {
+                    if (tx.direction === 'receivable') collected += amount;
+                    else paid += amount;
+                }
+                if (tx.type === 'receivable' && tx.carriedOver && tx.recovered && !tx.settledViaLedger) oldRecovered += amount;
+            });
+            return Math.round(((Number(m.openingBalance) || 0) + borrowed + bonus + salaryCash + payable + collected + oldRecovered - expenses - fixedPaid - lent - paid) * 100) / 100;
+        }
+
         function createNewMonth(e) {
             e.preventDefault();
             const targetYm = document.getElementById('newMonthPicker').value;
             if (!targetYm) return;
 
             if (rootState.months[targetYm]) {
+                const [targetYear, targetMonth] = targetYm.split('-').map(Number);
+                const previousDate = new Date(targetYear, targetMonth - 2, 1);
+                const previousYm = `${previousDate.getFullYear()}-${String(previousDate.getMonth() + 1).padStart(2, '0')}`;
+                const existingMonth = rootState.months[targetYm];
+                if (rootState.months[previousYm] && !existingMonth.rolloverFrom) {
+                    if ((Number(existingMonth.openingBalance) || 0) === 0) {
+                        existingMonth.openingBalance = calculateMonthClosingCash(previousYm);
+                    }
+                    existingMonth.rolloverFrom = previousYm;
+                    existingMonth.rolloverAt = Date.now();
+                    saveState();
+                }
                 closeNewMonthModal();
                 switchMonth(targetYm);
                 showToast(`تم الانتقال إلى ${formatMonthLabel(targetYm)}`);
@@ -2025,6 +2061,8 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
             if (carryBalance) {
                 newMonth.openingBalance = Math.round(currentCashInHand * 100) / 100;
             }
+            newMonth.rolloverFrom = rootState.activeMonth;
+            newMonth.rolloverAt = Date.now();
             if (copyFixed) {
                 newMonth.fixedCommitments = (prevData.fixedCommitments || []).map((fc, idx) => ({
                     id: `fc_${Date.now()}_${idx}`,
