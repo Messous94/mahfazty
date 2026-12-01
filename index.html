@@ -1158,7 +1158,7 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
 </section>
 <section class="mz-section" data-mobile-screen="plans" id="mzPlansSection">
 <h2>الجمعيات والأقساط</h2>
-<p class="mz-lead">بتتخصم من محفظتها لوحدها كل شهر، ومش محتاج تسجلها كل مرة. اللي اتدفع قبل ما تضيفها مش بيتخصم تاني.</p>
+<p class="mz-lead">بتظهر كل شهر في الالتزامات محجوزة، وبتتخصم لما تدوس "اتسدد". القبضة لما تدوس "قبضت" بتدخل التوفير.</p>
 <div class="mz-grid3 mz-grid2">
 <div class="mz-block"><h3>الجمعيات</h3><div id="mzGamList"></div>
 <details class="mz-form" id="mzGamDetails"><summary id="mzGamSummary">جمعية جديدة</summary>
@@ -1226,7 +1226,7 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
 <button onclick="switchMobileScreen('salary')" type="button"><span class="more-list-icon"><i data-lucide="wallet-cards"></i></span><span class="more-list-text"><strong>الراتب والسلف</strong><small>الراتب والغياب والسحوبات</small></span><i class="more-arrow" data-lucide="chevron-left"></i></button>
 <button onclick="switchMobileScreen('obligations')" type="button"><span class="more-list-icon"><i data-lucide="calendar-check-2"></i></span><span class="more-list-text"><strong>الالتزامات</strong><small>الفواتير والأقساط ومواعيد السداد</small></span><i class="more-arrow" data-lucide="chevron-left"></i></button>
 <button onclick="switchMobileScreen('analytics')" type="button"><span class="more-list-icon"><i data-lucide="chart-no-axes-combined"></i></span><span class="more-list-text"><strong>التحليل</strong><small>مسموحلك كام النهارده وملاحظات الشهر</small></span><i class="more-arrow" data-lucide="chevron-left"></i></button>
-<button onclick="mzGo('wallets','mzWalletsSection')" type="button"><span class="more-list-icon"><i data-lucide="wallet"></i></span><span class="more-list-text"><strong>المحافظ</strong><small>الكاش والبنك ومحفظة الموبايل والتحويل بينهم</small></span><i class="more-arrow" data-lucide="chevron-left"></i></button><button onclick="mzGo('plans','mzPlansSection')" type="button"><span class="more-list-icon"><i data-lucide="piggy-bank"></i></span><span class="more-list-text"><strong>الجمعيات والأقساط</strong><small>بتتخصم لوحدها كل شهر</small></span><i class="more-arrow" data-lucide="chevron-left"></i></button><button onclick="mzOpenLockSettings()" type="button"><span class="more-list-icon"><i data-lucide="lock"></i></span><span class="more-list-text"><strong>قفل التطبيق</strong><small>رقم سري وبصمة</small></span><i class="more-arrow" data-lucide="chevron-left"></i></button><button onclick="openCloudSyncModal()" type="button"><span class="more-list-icon"><i data-lucide="cloud"></i></span><span class="more-list-text"><strong>المزامنة</strong></span><i class="more-arrow" data-lucide="chevron-left"></i></button><button onclick="exportJsonBackup()" type="button"><span class="more-list-icon"><i data-lucide="download"></i></span><span class="more-list-text"><strong>نسخة احتياطية</strong></span><i class="more-arrow" data-lucide="chevron-left"></i></button></div>
+<button onclick="mzGo('wallets','mzWalletsSection')" type="button"><span class="more-list-icon"><i data-lucide="wallet"></i></span><span class="more-list-text"><strong>المحافظ</strong><small>الكاش والبنك ومحفظة الموبايل والتحويل بينهم</small></span><i class="more-arrow" data-lucide="chevron-left"></i></button><button onclick="mzGo('plans','mzPlansSection')" type="button"><span class="more-list-icon"><i data-lucide="piggy-bank"></i></span><span class="more-list-text"><strong>الجمعيات والأقساط</strong><small>محجوزة لحد ما تسددها</small></span><i class="more-arrow" data-lucide="chevron-left"></i></button><button onclick="mzOpenLockSettings()" type="button"><span class="more-list-icon"><i data-lucide="lock"></i></span><span class="more-list-text"><strong>قفل التطبيق</strong><small>رقم سري وبصمة</small></span><i class="more-arrow" data-lucide="chevron-left"></i></button><button onclick="openCloudSyncModal()" type="button"><span class="more-list-icon"><i data-lucide="cloud"></i></span><span class="more-list-text"><strong>المزامنة</strong></span><i class="more-arrow" data-lucide="chevron-left"></i></button><button onclick="exportJsonBackup()" type="button"><span class="more-list-icon"><i data-lucide="download"></i></span><span class="more-list-text"><strong>نسخة احتياطية</strong></span><i class="more-arrow" data-lucide="chevron-left"></i></button></div>
 </section>
 </main>
 <nav aria-label="التنقل بين أقسام المحفظة" class="mobile-bottom-nav" id="mobileBottomNav">
@@ -3262,6 +3262,7 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
             });
             // الأقساط والجمعيات والتحويش بتتحسب تلقائي في الشهر (من شاشة الخطط)
             const mzEx = mzMonthExtras(mData, rootState.activeMonth);
+            fixedUnpaidReservedTotal += mzEx.reserved;
             if (mzEx.installments > 0) categoryTotals.installments = (categoryTotals.installments || 0) + mzEx.installments;
             const cashFlowIn = totalBorrowed + bonusIncomeTotal + salaryCashContribution + loanCashIn + debtsCollected + oldLoansRecovered + mzEx.inflow;
             const cashFlowOut = dailyExpensesTotal + fixedPaidActualTotal + activeLentOutTotal + debtsPaid + mzEx.outflow + mzSavedThisMonth;
@@ -3873,7 +3874,7 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
                 const category=BUDGET_CATEGORIES.includes(fc.category)?fc.category:'other';
                 fixedByCategory[category]=(fixedByCategory[category]||0)+amount;
                 return sum+amount;
-            },0) + (()=>{ const ex=mzMonthExtras(m, rootState.activeMonth); return ex.installments + ex.gamOut; })();
+            },0) + (()=>{ const ex=mzMonthExtras(m, rootState.activeMonth); return ex.planned; })();
             const coveredFixed=configured.reduce((sum,k)=>sum+Math.min(Number(limits[k])||0,fixedByCategory[k]||0),0);
             const plannedAdditional=Math.max(0,allocated-coveredFixed);
             const remainingSalary=salaryNet-fixedTotal-plannedAdditional;
@@ -4026,6 +4027,18 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
         });
 
     </script>
+<div class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4" id="mzPlanPayModal">
+<div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-3" style="color:var(--mz-ink)">
+<div class="flex items-center justify-between"><h3 class="font-extrabold text-base" id="mzPlanPayTitle">سداد</h3><button type="button" onclick="mzClosePlanPay()" aria-label="إغلاق" class="p-1.5 rounded-xl">✕</button></div>
+<p class="mz-small" id="mzPlanPayHint"></p>
+<form class="mz-stackform" onsubmit="mzSavePlanPay(event)">
+<label>المبلغ<input id="mzPlanPayAmount" inputmode="decimal"/></label>
+<label>التاريخ<input id="mzPlanPayDate" type="date"/></label>
+<label class="mz-full" id="mzPlanPayWalletWrap">من محفظة<select id="mzPlanPayWallet" class="mz-wallet-select"></select></label>
+<button type="submit">تأكيد</button>
+</form>
+</div>
+</div>
 <div class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4" id="mzDepEditModal">
 <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-3" style="color:var(--mz-ink)">
 <div class="flex items-center justify-between"><h3 class="font-extrabold text-base" id="mzDepEditTitle">تعديل التحويش</h3><button type="button" onclick="mzCloseDepEdit()" aria-label="إغلاق" class="p-1.5 rounded-xl">✕</button></div>
@@ -4107,6 +4120,14 @@ html.dark .mz-chip{background:rgba(255,255,255,.08)}
 .mz-auto-head{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-bottom:4px}
 .mz-auto-row{display:flex;justify-content:space-between;font-size:12.5px;padding:6px 0;border-top:1px solid var(--mz-line)}
 .mz-auto-row strong{font-weight:800}
+.mz-auto-row{align-items:center;gap:10px}
+.mz-auto-row>span:first-child{display:flex;flex-direction:column;min-width:0}
+.mz-auto-row small{font-size:11px;color:var(--mz-muted);font-weight:600}
+.mz-auto-act{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.mz-held{color:var(--mz-accent)}
+.mz-paybtn{padding:6px 12px;border-radius:10px;background:var(--mz-good);color:#fff;font-weight:800;font-size:12px}
+.mz-undo{font-size:11.5px;font-weight:700;color:var(--mz-muted);text-decoration:underline}
+#mzPlanPayWalletWrap[hidden]{display:none}
 .mz-overdue-alert{padding:10px 12px;border-radius:12px;background:#fdecef;color:#9b2c45;font-size:12.5px;font-weight:700}
 html.dark .mz-overdue-alert{background:#3d2030;color:#f5a9ba}
 .mz-late{display:inline-block;margin-inline-start:6px;font-size:10.5px;font-weight:800;color:#fff;background:var(--mz-bad);padding:1px 7px;border-radius:99px;vertical-align:middle}
@@ -4316,33 +4337,42 @@ body.mz-locked{overflow:hidden}
         }
 
         // اللي بيتخصم/يتضاف لوحده في الشهر: الأقساط والجمعيات والتحويش
+        // سداد الأقساط والجمعيات بيتسجل في الشهر نفسه: m.planPayments[id] و m.planPayouts[id]
+        function mzPlanPay(m, id) { return m && m.planPayments && m.planPayments[id] ? m.planPayments[id] : null; }
+        function mzPlanPayout(m, id) { return m && m.planPayouts && m.planPayouts[id] ? m.planPayouts[id] : null; }
         function mzMonthExtras(m, ym) {
-            const res = { inflow: 0, outflow: 0, installments: 0, gamOut: 0, gamIn: 0, goalDeposits: 0, jarOut: 0, byWallet: {}, items: [] };
+            const res = { inflow: 0, outflow: 0, installments: 0, gamOut: 0, gamIn: 0, goalDeposits: 0, jarOut: 0, reserved: 0, planned: 0, byWallet: {}, items: [] };
             const add = (w, v) => { w = w || 'cash'; res.byWallet[w] = (res.byWallet[w] || 0) + v; };
             const plans = mzPlans();
-            plans.installments.forEach(p => {
+            const due = (p, kind) => {
                 const idx = mzActiveIndex(p, ym); if (!idx || !mzAppliesIn(p, ym)) return;
-                const a = Math.max(0, Number(p.amount) || 0);
-                res.installments += a; res.outflow += a; add(p.wallet, -a);
-                res.items.push({ kind: 'inst', name: p.name, amount: a, idx, total: p.months });
-            });
-            plans.gameyat.forEach(p => {
-                const idx = mzActiveIndex(p, ym); if (!idx || !mzAppliesIn(p, ym)) return;
-                const a = Math.max(0, Number(p.amount) || 0);
-                res.gamOut += a; res.outflow += a; add(p.wallet, -a);
-                res.items.push({ kind: 'gam', name: p.name, amount: a, idx, total: p.months });
-                if (Number(p.turn) === idx) {
-                    const payout = Number(p.payout) > 0 ? Number(p.payout) : a * (Number(p.months) || 0);
-                    res.gamIn += payout; res.inflow += payout; add(p.wallet, payout);
-                    res.items.push({ kind: 'gamIn', name: p.name, amount: payout });
+                const expected = Math.max(0, Number(p.amount) || 0);
+                const pay = mzPlanPay(m, p.id);
+                res.planned += expected;
+                if (pay) {
+                    const a = Math.max(0, Number(pay.amount) || 0);
+                    if (kind === 'inst') res.installments += a; else res.gamOut += a;
+                    res.outflow += a; add(pay.wallet, -a);
+                } else res.reserved += expected;
+                res.items.push({ kind, id: p.id, name: p.name, amount: pay ? Number(pay.amount) : expected, expected, idx, total: p.months, paid: !!pay, pay, wallet: p.wallet });
+                if (kind === 'gam' && Number(p.turn) === idx) {
+                    const payout = Number(p.payout) > 0 ? Number(p.payout) : expected * (Number(p.months) || 0);
+                    const got = mzPlanPayout(m, p.id);
+                    if (got) res.gamIn += Number(got.amount) || 0;
+                    res.items.push({ kind: 'gamIn', id: p.id, name: p.name, amount: got ? Number(got.amount) : payout, expected: payout, received: !!got });
                 }
-            });
+            };
+            plans.installments.forEach(p => due(p, 'inst'));
+            plans.gameyat.forEach(p => due(p, 'gam'));
             ((m && m.transactions) || []).forEach(tx => {
                 const a = Math.max(0, Number(tx.amount) || 0);
                 if (tx.type === 'goal_deposit') { res.goalDeposits += a; res.outflow += a; add(tx.wallet, -a); }
                 else if (tx.type === 'saving_withdraw') { res.jarOut += a; res.inflow += a; add(tx.wallet, a); }
             });
             return res;
+        }
+        function mzPaidCount(planId) {
+            return Object.values(rootState.months).filter(m => mzPlanPay(m, planId)).length;
         }
 
         // حركة المحافظ غير الكاش في شهر. الكاش = الإجمالي - باقي المحافظ
@@ -4534,7 +4564,7 @@ body.mz-locked{overflow:hidden}
                 if (mzEditing.gameyat) {
                     const old = mzPlans().gameyat.find(x => x.id === mzEditing.gameyat);
                     if (old && old.mode === 'running') {
-                        const done = Math.max(0, ymDiff(old.startYm, getCurrentYearMonth()));
+                        const done = mzPaidCount(old.id);
                         p.startYm = old.startYm; p.months = left + done; if (!got) p.turn = turnIn + 1 + done;
                     }
                 }
@@ -4579,6 +4609,7 @@ body.mz-locked{overflow:hidden}
             Object.keys(rootState.months).filter(k => !uptoYm || k <= uptoYm).forEach(k => {
                 const m = rootState.months[k];
                 (m.fixedCommitments || []).forEach(fc => { if (fc.kind === 'saving' && fc.paid) bal += Number(fc.actualPaidAmount) || 0; });
+                Object.values(m.planPayouts || {}).forEach(po => { bal += Number(po && po.amount) || 0; });
                 (m.transactions || []).forEach(tx => {
                     if (tx.type === 'goal_deposit') bal += Number(tx.amount) || 0;
                     else if (tx.type === 'saving_withdraw') bal -= Number(tx.amount) || 0;
@@ -4628,7 +4659,7 @@ body.mz-locked{overflow:hidden}
                 if (kind === 'gameyat') {
                     set('Turn', item.turn); set('Mode', item.mode === 'running' ? 'running' : 'new');
                     if (item.mode === 'running') {
-                        const done = Math.max(0, ymDiff(item.startYm, getCurrentYearMonth()));
+                        const done = mzPaidCount(item.id);
                         set('Left', Math.max(1, item.months - done)); set('Got', item.turn > 0 ? 'no' : 'yes');
                         set('TurnIn', item.turn > 0 ? Math.max(0, item.turn - 1 - done) : ''); set('Payout', item.payout || '');
                     }
@@ -4668,10 +4699,11 @@ body.mz-locked{overflow:hidden}
             const item = plans[kind].find(p => p.id === id); if (!item) return;
             const msg = kind === 'goals'
                 ? `حذف هدف "${item.name}"؟ الفلوس اللي حوّشتها له هترجع للمحفظة اللي اتحوشت منها.`
-                : `حذف "${item.name}"؟ هيتشال من كل الشهور، كأنه ما اتسجلش. لو عايز توقفه من دلوقتي بس، عدّل عدد الشهور بدل الحذف.`;
+                : `حذف "${item.name}"؟ هيتشال من كل الشهور هو والأقساط اللي سددتها منه، كأنه ما اتسجلش. لو عايز توقفه من دلوقتي بس، عدّل عدد الشهور بدل الحذف.`;
             if (!confirm(msg)) return;
             if (mzEditing[kind] === id) mzCancelEdit(kind);
             plans[kind] = plans[kind].filter(p => p.id !== id);
+            Object.values(rootState.months).forEach(m => { if (m.planPayments) delete m.planPayments[id]; if (m.planPayouts) delete m.planPayouts[id]; });
             if (kind === 'goals') Object.values(rootState.months).forEach(m => { m.transactions = (m.transactions || []).filter(tx => !(tx.type === 'goal_deposit' && tx.goalId === id)); });
             saveState(); updateDashboard(); showToast('اتحذف');
         }
@@ -4715,12 +4747,12 @@ body.mz-locked{overflow:hidden}
             if (!gamEl) return;
             const empty = t => `<p class="mz-empty">${t}</p>`;
             gamEl.innerHTML = plans.gameyat.length ? plans.gameyat.map(p => {
-                const done = Math.max(0, Math.min(p.months, ymDiff(p.startYm, ym) + 1));
+                const done = Math.min(p.months, mzPaidCount(p.id));
                 const turnYm = ymShift(p.startYm, Math.max(0, p.turn - 1)), payout = Number(p.payout) > 0 ? Number(p.payout) : p.amount * p.months;
                 const toTurn = ymDiff(ym, turnYm);
                 const monthsWord = n => mzCount(n, 'شهر', 'شهرين', 'شهور', 'شهر');
                 const turnText = !(Number(p.turn) > 0) ? 'قبضتها قبل كده ✓' : toTurn > 0 ? `قبضتك بعد ${monthsWord(toTurn)} (${formatMonthLabel(turnYm)})` : toTurn === 0 ? 'قبضتك الشهر ده ✓' : `قبضت في ${formatMonthLabel(turnYm)} ✓`;
-                const status = done === 0 ? `بتبدأ ${formatMonthLabel(p.startYm)}` : `فاضل ${p.months - done} من ${p.months} أقساط`;
+                const status = ymDiff(ym, p.startYm) > 0 ? `بتبدأ ${formatMonthLabel(p.startYm)}` : `فاضل ${p.months - done} من ${p.months} أقساط`;
                 return `<div class="mz-plan">
                     <div class="mz-plan-top"><strong>${escapeHTML(p.name)}</strong><span>${mzMoney(p.amount)} في الشهر</span></div>
                     ${mzProgress(done / p.months * 100)}
@@ -4729,9 +4761,9 @@ body.mz-locked{overflow:hidden}
                 </div>`;
             }).join('') : empty('مفيش جمعيات. ضيف جمعية وهي هتتخصم وتتقبض لوحدها.');
             instEl.innerHTML = plans.installments.length ? plans.installments.map(p => {
-                const done = Math.max(0, Math.min(p.months, ymDiff(p.startYm, ym) + 1));
+                const done = Math.min(p.months, mzPaidCount(p.id));
                 const left = p.months - done, lastYm = ymShift(p.startYm, p.months - 1);
-                const status = done === 0 ? `بيبدأ ${formatMonthLabel(p.startYm)}` : left > 0 ? `فاضل ${mzCount(left, 'قسط واحد', 'قسطين', 'أقساط', 'قسط')} بـ ${mzMoney(left * p.amount)}` : 'خلص ✓';
+                const status = ymDiff(ym, p.startYm) > 0 ? `بيبدأ ${formatMonthLabel(p.startYm)}` : left > 0 ? `فاضل ${mzCount(left, 'قسط واحد', 'قسطين', 'أقساط', 'قسط')} بـ ${mzMoney(left * p.amount)}` : 'خلص ✓';
                 return `<div class="mz-plan">
                     <div class="mz-plan-top"><strong>${escapeHTML(p.name)}</strong><span>${mzMoney(p.amount)} في الشهر</span></div>
                     ${mzProgress(done / p.months * 100)}
@@ -4764,9 +4796,62 @@ body.mz-locked{overflow:hidden}
             if (!ex.items.length) { el.innerHTML = ''; el.classList.add('hidden'); return; }
             el.classList.remove('hidden');
             const label = it => it.kind === 'inst' ? `${mzPlanName('قسط', it.name)} (${it.idx} من ${it.total})`
-                : it.kind === 'gam' ? `${mzPlanName('جمعية', it.name)} (${it.idx} من ${it.total})` : `قبض ${mzPlanName('جمعية', it.name)}`;
-            el.innerHTML = `<div class="mz-auto-head"><strong>بيتخصموا لوحدهم الشهر ده</strong><button type="button" onclick="mzGo('plans','mzPlansSection')">إدارة</button></div>` +
-                ex.items.map(it => `<div class="mz-auto-row"><span>${label(it)}</span><strong class="${it.kind === 'gamIn' ? 'mz-pos' : 'mz-neg'}">${it.kind === 'gamIn' ? '+' : '-'}${mzMoney(it.amount)}</strong></div>`).join('');
+                : it.kind === 'gam' ? `${mzPlanName('جمعية', it.name)} (${it.idx} من ${it.total})` : `قبضة ${mzPlanName('جمعية', it.name)}`;
+            const row = it => {
+                if (it.kind === 'gamIn') return `<div class="mz-auto-row"><span>${label(it)}<small>${it.received ? 'اتقبضت ودخلت التوفير' : 'لما تقبضها بتدخل التوفير'}</small></span>
+                    <span class="mz-auto-act"><strong class="mz-pos">+${mzMoney(it.amount)}</strong>${it.received
+                        ? `<button type="button" class="mz-undo" onclick="mzUndoPlan('payout','${it.id}')">إلغاء</button>`
+                        : `<button type="button" class="mz-paybtn" onclick="mzOpenPlanPay('payout','${it.id}')">قبضت</button>`}</span></div>`;
+                return `<div class="mz-auto-row"><span>${label(it)}<small>${it.paid ? `اتسدد ${it.pay.date ? mzShortDate(it.pay.date) : ''} من ${mzWalletName(it.pay.wallet)}` : 'غير مسدد (محجوز)'}</small></span>
+                    <span class="mz-auto-act"><strong class="${it.paid ? 'mz-neg' : 'mz-held'}">${it.paid ? '-' : ''}${mzMoney(it.amount)}</strong>${it.paid
+                        ? `<button type="button" class="mz-undo" onclick="mzUndoPlan('pay','${it.id}')">إلغاء</button>`
+                        : `<button type="button" class="mz-paybtn" onclick="mzOpenPlanPay('pay','${it.id}')">اتسدد</button>`}</span></div>`;
+            };
+            el.innerHTML = `<div class="mz-auto-head"><strong>الجمعيات والأقساط الشهر ده</strong><button type="button" onclick="mzGo('plans','mzPlansSection')">إدارة</button></div>` + ex.items.map(row).join('');
+        }
+        function mzFindPlan(id) { const pl = mzPlans(); return pl.installments.find(p => p.id === id) || pl.gameyat.find(p => p.id === id) || null; }
+        function mzOpenPlanPay(mode, id) {
+            const plan = mzFindPlan(id); if (!plan) return;
+            const it = mzMonthExtras(getActiveMonthData(), rootState.activeMonth).items.find(x => x.id === id && (mode === 'payout' ? x.kind === 'gamIn' : x.kind !== 'gamIn'));
+            if (!it) return;
+            const modal = document.getElementById('mzPlanPayModal');
+            modal.dataset.mode = mode; modal.dataset.id = id;
+            document.getElementById('mzPlanPayTitle').textContent = mode === 'payout' ? `قبضة ${plan.name}` : `سداد ${plan.name}`;
+            document.getElementById('mzPlanPayHint').textContent = mode === 'payout' ? 'المبلغ هيدخل التوفير (الحصالة). لما تحتاجه اسحبه للكاش.' : 'المبلغ هيتخصم من المحفظة اللي هتختارها.';
+            document.getElementById('mzPlanPayAmount').value = it.expected;
+            document.getElementById('mzPlanPayDate').value = defaultDateForMonth(rootState.activeMonth);
+            document.getElementById('mzPlanPayWalletWrap').hidden = mode === 'payout';
+            mzFillWalletSelects();
+            document.getElementById('mzPlanPayWallet').value = plan.wallet || 'cash';
+            modal.classList.remove('hidden');
+        }
+        function mzClosePlanPay() { document.getElementById('mzPlanPayModal').classList.add('hidden'); }
+        function mzSavePlanPay(e) {
+            e.preventDefault();
+            const modal = document.getElementById('mzPlanPayModal'), mode = modal.dataset.mode, id = modal.dataset.id;
+            const amount = mzParseNumber(document.getElementById('mzPlanPayAmount').value);
+            const date = document.getElementById('mzPlanPayDate').value;
+            if (!(amount > 0) || !date) { showToast('اكتب المبلغ والتاريخ', 'error'); return; }
+            const m = getActiveMonthData();
+            if (mode === 'payout') {
+                if (!m.planPayouts || typeof m.planPayouts !== 'object') m.planPayouts = {};
+                m.planPayouts[id] = { amount, date };
+            } else {
+                if (!m.planPayments || typeof m.planPayments !== 'object') m.planPayments = {};
+                const wallet = document.getElementById('mzPlanPayWallet').value || 'cash';
+                m.planPayments[id] = { amount, date, wallet };
+            }
+            saveState(); updateDashboard(); mzClosePlanPay();
+            showToast(mode === 'payout' ? `قبضت ${mzMoney(amount)} ودخلوا التوفير` : `اتسدد ${mzMoney(amount)} واتخصم من ${mzWalletName(document.getElementById('mzPlanPayWallet').value)}`);
+        }
+        function mzUndoPlan(mode, id) {
+            const m = getActiveMonthData();
+            const store = mode === 'payout' ? m.planPayouts : m.planPayments;
+            if (!store || !store[id]) return;
+            if (mode === 'payout' && mzJarBalance() - (Number(store[id].amount) || 0) < -0.01 && !confirm('القبضة دي اتسحب منها من التوفير، والتوفير هيبقى بالسالب. تكمل؟')) return;
+            delete store[id];
+            saveState(); updateDashboard();
+            showToast(mode === 'payout' ? 'اتلغت القبضة' : 'اتلغى السداد ورجع محجوز');
         }
 
         // الميزانية تحسب الأقساط على تصنيفها
@@ -5032,7 +5117,7 @@ body.mz-locked{overflow:hidden}
             (m.transactions || []).forEach(tx => { if (tx.type === 'expense') out.push({ date: tx.date, amount: Math.max(0, Number(tx.amount) || 0), category: tx.category || 'other', desc: tx.desc || '', kind: 'var' }); });
             (m.fixedCommitments || []).forEach(fc => { if (fc.paid && fc.kind !== 'saving') out.push({ date: fc.paidDate || r.start, amount: Number(fc.actualPaidAmount) || 0, category: fc.category || 'bills', desc: fc.name, kind: 'fixed' }); });
             const ex = mzMonthExtras(m, ym);
-            ex.items.filter(i => i.kind === 'inst').forEach(i => out.push({ date: r.start, amount: i.amount, category: 'installments', desc: i.name, kind: 'inst' }));
+            ex.items.filter(i => i.kind === 'inst' && i.paid).forEach(i => out.push({ date: (i.pay && i.pay.date) || r.start, amount: i.amount, category: 'installments', desc: i.name, kind: 'inst' }));
             return out;
         }
         function mzCount(n, one, two, few, many) { return n === 1 ? one : n === 2 ? two : n <= 10 ? `${n} ${few}` : `${n} ${many}`; }
