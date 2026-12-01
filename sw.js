@@ -1,4 +1,4 @@
-const CACHE = 'mahfazet-messi-v18';
+const CACHE = 'mahfazet-messi-v19';
 // كل ملفات التطبيق متخزنة على الجهاز، فبيفتح من غير ما يستنى النت
 const SHELL = [
   './',
@@ -24,7 +24,7 @@ const SHELL = [
   './fonts/cairo-latin-ext-900-normal.woff2'
 ];
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)));
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL.map(url => new Request(url, { cache: 'reload' })))));
   self.skipWaiting();
 });
 self.addEventListener('activate', event => {
@@ -40,7 +40,7 @@ self.addEventListener('fetch', event => {
     // افتح النسخة المتخزنة فوراً، وحدّثها من النت في الخلفية للمرة الجاية
     event.respondWith(caches.open(CACHE).then(async cache => {
       const cached = await cache.match('./index.html');
-      const fresh = fetch(req).then(response => {
+      const fresh = fetch(req, { cache: 'no-cache' }).then(response => {
         if (response.ok) cache.put('./index.html', response.clone());
         return response;
       }).catch(() => null);
