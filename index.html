@@ -1130,31 +1130,20 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
 <h2 class="font-extrabold text-base flex items-center gap-2"><i class="w-5 h-5 text-teal-600" data-lucide="wallet-minimal"></i> ميزانيتي الشهرية</h2>
 <span class="text-xs font-bold text-slate-500" id="budgetMonthLabel"></span>
 </div>
-<div class="budget-salary-panel" id="budgetSalaryPanel" aria-live="polite">
-  <div class="budget-salary-title">خطة الشهر مقابل الراتب</div>
-  <div class="budget-salary-grid">
-    <div><span>صافي الراتب بعد الغياب والسلف</span><strong id="budgetSalaryNet">0 ج.م</strong></div>
-    <div><span>الالتزامات الثابتة</span><strong id="budgetSalaryFixed">0 ج.م</strong></div>
-    <div><span>المخصص لباقي المصاريف</span><strong id="budgetSalaryPlanned">0 ج.م</strong></div>
-  </div>
-  <div class="budget-salary-outcome"><span id="budgetSalaryStatus">الميزانية في الحدود</span><strong id="budgetSalaryRemaining">0 ج.م</strong></div>
-  <p class="budget-salary-note" id="budgetSalaryNote">التخطيط مبني على صافي الراتب، مش الكاش الموجود في جيبك.</p>
-</div>
-<div class="grid grid-cols-3 gap-2">
-<div class="rounded-xl bg-slate-50 dark:bg-slate-800 p-3"><div class="budget-small">المخصص</div><strong class="block text-sm font-black mt-1" id="budgetAllocated">0 ج.م</strong></div>
-<div class="rounded-xl bg-slate-50 dark:bg-slate-800 p-3"><div class="budget-small">اتصرف</div><strong class="block text-sm font-black mt-1" id="budgetSpent">0 ج.م</strong></div>
-<div class="rounded-xl bg-teal-50 dark:bg-teal-950/40 p-3" id="budgetDifferenceBox"><div class="budget-small" id="budgetDifferenceLabel">المتبقي</div><strong class="block text-sm font-black mt-1" id="budgetDifference">0 ج.م</strong></div>
-</div>
-<div class="space-y-2">
-<form class="grid grid-cols-2 gap-2" id="budgetForm" onsubmit="saveBudgetLimit(event)">
-<div><label for="budgetCategory">البند</label><select class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" id="budgetCategory" required=""></select></div>
-<div><label for="budgetLimit">ميزانية الشهر (ج.م)</label><input class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" id="budgetLimit" min="0" placeholder="مثلاً 2000" required="" step="0.01" type="number"/></div>
-<button class="col-span-2 bg-teal-700 hover:bg-teal-800 text-white rounded-xl py-2.5 text-sm font-bold" type="submit">حفظ ميزانية البند</button>
+<ul class="mzb-alerts" id="mzbAlerts" aria-live="polite"></ul>
+<div class="mzb-top" id="mzbTop"></div>
+<div id="mzbList"></div>
+<div id="mzbUnbudgeted"></div>
+<details class="mzb-more" id="mzbAddBox"><summary>ميزانية لبند تاني</summary>
+<form class="mz-stackform" id="budgetForm" onsubmit="saveBudgetLimit(event)">
+<label>البند<select id="budgetCategory" required=""></select></label>
+<label>هتصرف عليه كام<input id="budgetLimit" inputmode="decimal" placeholder="مثلاً 2000"/></label>
+<button type="submit">حفظ</button>
 </form>
-<button class="text-xs font-extrabold text-teal-700 dark:text-teal-400 underline underline-offset-4" onclick="copyPreviousBudget()" type="button">نسخ ميزانية آخر شهر سابق</button>
-</div>
-<div class="space-y-3" id="budgetCategoriesList"></div>
-<p class="text-[11px] text-slate-500 dark:text-slate-400">المقارنة بالمصاريف اليومية والالتزامات المسددة فقط. السلف والديون مش ضمن الاستهلاك.</p>
+<div class="mzb-tools"><button type="button" onclick="mzbFillSuggested()">املا البنود الفاضية من متوسط آخر 3 شهور</button><button type="button" onclick="copyPreviousBudget()">انسخ ميزانية الشهر اللي فات</button></div>
+</details>
+<details class="mzb-more" id="mzbSalary"><summary><span>الراتب يكفي الخطة؟</span><span id="mzbSalarySum"></span></summary><div id="mzbSalaryBody"></div></details>
+<p class="text-[11px] text-slate-500 dark:text-slate-400">الميزانية بتتحسب على المصاريف اليومية بس. الالتزامات والأقساط والجمعيات ليها شاشة الالتزامات.</p>
 </section>
 <section class="mz-section" data-mobile-screen="plans" id="mzPlansSection">
 <h2>الجمعيات والأقساط</h2>
@@ -1509,6 +1498,13 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
 <input checked="" class="mt-0.5 w-4 h-4 rounded text-indigo-600" id="copySalarySettingsCheck" type="checkbox"/>
 <div>
 <span class="block text-xs font-bold text-slate-800 dark:text-slate-100">نسخ قيمة الراتب الأساسي (مع تصفير الغياب والسلف)</span>
+</div>
+</label>
+<label class="flex items-start gap-2.5 cursor-pointer">
+<input checked="" class="mt-0.5 w-4 h-4 rounded text-teal-600" id="mzCopyBudgetCheck" type="checkbox"/>
+<div>
+<span class="block text-xs font-bold text-slate-800 dark:text-slate-100">نسخ ميزانية الشهر</span>
+<span class="block text-[11px] text-slate-400">نفس المبالغ لكل بند، وتقدر تعدلها بعدين</span>
 </div>
 </label>
 <label class="flex items-start gap-2.5 cursor-pointer">
@@ -2257,6 +2253,10 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
                 }));
             }
 
+            const copyBudget = document.getElementById('mzCopyBudgetCheck');
+            if (copyBudget && copyBudget.checked && prevData.budgets && typeof prevData.budgets === 'object' && !Array.isArray(prevData.budgets)) {
+                newMonth.budgets = { ...prevData.budgets };
+            }
             rootState.months[targetYm] = newMonth;
             closeNewMonthModal();
             switchMonth(targetYm);
@@ -2892,8 +2892,10 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
                 newTx.recovered = false;
             }
 
+            const mzAlertBefore = mzbPct(rootState.months[targetYm], newTx.category);
             rootState.months[targetYm].transactions.unshift(newTx);
             saveState();
+            if (newTx.type === 'expense') setTimeout(() => mzbAlertToast(rootState.months[targetYm], newTx.category, mzAlertBefore), 400);
             renderMonthSelector();
 
             document.getElementById('txDescInput').value = '';
@@ -4104,6 +4106,49 @@ html.dark{--mz-ink:#f1ecfa;--mz-muted:#b5aec3;--mz-line:#3b3450;--mz-soft:#2b244
 .mz-link{color:var(--mz-accent);font-weight:800;text-decoration:underline}
 @media(min-width:1024px){.mz-grid3.mz-grid2{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .mz-form label[hidden]{display:none}
+.mzb-alerts{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.mzb-alerts li{padding:9px 12px;border-radius:12px;font-size:12.5px;font-weight:800}
+.mzb-near{background:#fff4e2;color:#94590b}.mzb-over{background:#fdecef;color:#9b2c45}
+html.dark .mzb-near{background:#3a2c14;color:#f0c27a}html.dark .mzb-over{background:#3d2030;color:#f5a9ba}
+.mzb-top{padding:18px;border-radius:18px;background:var(--mz-soft);color:var(--mz-ink)}
+.mzb-label{font-size:12.5px;font-weight:800;color:var(--mz-muted)}
+.mzb-big{display:block;font-size:34px;font-weight:900;letter-spacing:-.6px;line-height:1.3}
+.mzb-line{font-size:13px;margin-top:2px}.mzb-line b{font-weight:800}
+.mzb-pace{font-size:12px;font-weight:700;margin-top:8px}.mzb-ok{color:var(--mz-good)}.mzb-warn{color:#b06a10}
+html.dark .mzb-warn{color:#e7b25a}
+.mzb-note{font-size:11.5px;color:var(--mz-muted);margin-top:6px}
+.mzb-bar{position:relative;height:8px;border-radius:99px;background:var(--mz-line);margin-top:10px}
+.mzb-bar>span{display:block;height:100%;border-radius:99px;background:#0d9488}
+.mzb-bar.mzb-bar-near>span{background:#e3a33b}.mzb-bar.mzb-bar-over>span{background:var(--mz-bad)}
+.mzb-bar>i{position:absolute;top:-4px;width:2px;height:16px;background:var(--mz-ink);border-radius:2px;opacity:.55}
+#mzbList{display:grid;gap:8px}
+.mzb-card{padding:12px 14px;border-radius:14px;border:1px solid var(--mz-line);background:var(--mz-card);color:var(--mz-ink)}
+.mzb-card-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mzb-name{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:800;min-width:0}
+.mzb-name i{width:9px;height:9px;border-radius:3px;flex-shrink:0}
+.mzb-amount{font-size:14px;font-weight:800;color:var(--mz-ink);padding:4px 8px;margin:-4px -8px;border-radius:8px;border-bottom:1px dashed var(--mz-line)}
+.mzb-amount small{font-size:11.5px;color:var(--mz-muted);font-weight:700}
+.mzb-edit{display:flex;gap:6px}
+.mzb-edit input{width:96px;padding:6px 9px;border-radius:9px;border:2px solid var(--mz-accent);background:var(--mz-card);color:var(--mz-ink);font-weight:800;font-size:15px}
+.mzb-edit button{padding:6px 12px;border-radius:9px;background:var(--mz-accent);color:#fff;font-weight:800;font-size:12.5px}
+.mzb-card-foot{display:flex;justify-content:space-between;align-items:center;margin-top:7px;font-size:12px;color:var(--mz-muted);font-weight:700}
+.mzb-x{font-size:11.5px;color:var(--mz-muted);text-decoration:underline}
+.mzb-sub{font-size:12.5px;font-weight:800;color:var(--mz-muted);margin:4px 0 6px}
+.mzb-un{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--mz-line);font-size:12.5px;color:var(--mz-ink)}
+.mzb-un>span:nth-child(2){margin-inline-start:auto;color:var(--mz-muted);font-weight:700}
+.mzb-un button{padding:6px 10px;border-radius:10px;background:var(--mz-soft);color:var(--mz-accent);font-weight:800;font-size:12px;white-space:nowrap}
+.mzb-more{border:1px solid var(--mz-line);border-radius:14px;padding:0 14px;color:var(--mz-ink)}
+.mzb-more>summary{display:flex;justify-content:space-between;gap:10px;cursor:pointer;list-style:none;padding:12px 0;font-size:13.5px;font-weight:800}
+.mzb-more>summary::-webkit-details-marker{display:none}
+.mzb-more[open]>summary{border-bottom:1px solid var(--mz-line);margin-bottom:10px}
+.mzb-more .mz-stackform{margin-bottom:10px}
+.mzb-tools{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:12px}
+.mzb-tools button{font-size:12px;font-weight:800;color:var(--mz-accent);padding:7px 10px;border-radius:10px;background:var(--mz-soft)}
+.mzb-tools-top{padding:12px 0 0}.mzb-tools-top button{background:var(--mz-card)}
+.mzb-row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;font-size:13px;border-bottom:1px solid var(--mz-line)}
+.mzb-row b{font-weight:800;white-space:nowrap}
+.mzb-row-total{border-bottom:0;font-weight:800}
+#mzbSalaryBody{padding-bottom:12px}
 .mz-cancel{grid-column:1/-1;padding:9px;border-radius:12px;font-weight:800;font-size:13px;color:var(--mz-muted);border:1px solid var(--mz-line)}
 .mz-cancel[hidden]{display:none}
 .mz-primary,.mz-form button[type=submit],.mz-stackform button[type=submit]{grid-column:1/-1;padding:11px;border-radius:12px;background:var(--mz-accent);color:#fff;font-weight:800;font-size:13.5px}
@@ -4854,7 +4899,10 @@ body.mz-locked{overflow:hidden}
             showToast(mode === 'payout' ? 'اتلغت القبضة' : 'اتلغى السداد ورجع محجوز');
         }
 
-        // الميزانية تحسب الأقساط على تصنيفها
+        // =====================================================================
+        // ميزانيتي: بتقول هتصرف كام على كل بند، وبتتحسب على المصاريف اليومية بس
+        // =====================================================================
+        let mzbEditing = null;
         function budgetActuals(m) {
             const totals = {};
             BUDGET_CATEGORIES.forEach(k => totals[k] = 0);
@@ -4863,15 +4911,157 @@ body.mz-locked{overflow:hidden}
                 const k = BUDGET_CATEGORIES.includes(tx.category) ? tx.category : 'other';
                 totals[k] += Math.max(0, Number(tx.amount) || 0);
             });
-            (m.fixedCommitments || []).forEach(fc => {
-                if (!fc.paid || fc.kind === 'saving') return;
-                const k = BUDGET_CATEGORIES.includes(fc.category) ? fc.category : 'other';
-                totals[k] += Math.max(0, Number(fc.actualPaidAmount) || 0);
-            });
-            const ym = Object.keys(rootState.months).find(k => rootState.months[k] === m) || rootState.activeMonth;
-            const inst = mzMonthExtras(m, ym).installments;
-            if (inst > 0) totals.installments = (totals.installments || 0) + inst;
             return totals;
+        }
+        function mzbLimits(m) { return (m && m.budgets && typeof m.budgets === 'object' && !Array.isArray(m.budgets)) ? m.budgets : {}; }
+        function mzbPct(m, k) {
+            const lim = Number(mzbLimits(m)[k]); if (!(lim > 0)) return null;
+            return (budgetActuals(m)[k] || 0) / lim;
+        }
+        function mzbAlertToast(m, k, before) {
+            const after = mzbPct(m, k); if (after === null) return;
+            const label = (CATEGORIES[k] || CATEGORIES.other).label;
+            if (after > 1 && (before === null || before <= 1)) showToast(`${label} عدّى ميزانيته`, 'error');
+            else if (after >= 0.8 && (before === null || before < 0.8)) showToast(`${label} وصل ${Math.round(after * 100)}% من ميزانيته`, 'error');
+        }
+        function mzbTime(ym) {
+            const { start, end } = cycleRange(ym), today = localToday();
+            const total = mzDaysBetween(start, end) + 1;
+            if (today < start) return { pct: 0, daysLeft: total, current: false };
+            if (today > end) return { pct: 1, daysLeft: 0, current: false };
+            const idx = mzDaysBetween(start, today) + 1;
+            return { pct: idx / total, daysLeft: total - idx + 1, current: true };
+        }
+        function mzbSuggest(k) {
+            const prev = Object.keys(rootState.months).filter(x => x < rootState.activeMonth).sort().slice(-3);
+            if (!prev.length) return 0;
+            const sum = prev.reduce((t, x) => t + (budgetActuals(rootState.months[x])[k] || 0), 0);
+            return Math.round(sum / prev.length / 50) * 50;
+        }
+        function mzbBar(pct, timePct, showMarker, cls) {
+            return `<div class="mzb-bar ${cls || ''}"><span style="width:${Math.max(0, Math.min(100, pct * 100))}%"></span>${showMarker ? `<i style="inset-inline-start:${Math.max(0, Math.min(100, timePct * 100))}%" title="مكانك المفروض النهارده"></i>` : ''}</div>`;
+        }
+        function renderBudgetSection() {
+            const section = document.getElementById('monthlyBudgetSection'); if (!section) return;
+            const ym = rootState.activeMonth, m = getActiveMonthData();
+            const limits = mzbLimits(m), actual = budgetActuals(m), t = mzbTime(ym);
+            const keys = BUDGET_CATEGORIES.filter(k => Number.isFinite(Number(limits[k])) && Object.prototype.hasOwnProperty.call(limits, k) && Number(limits[k]) >= 0);
+            const allocated = keys.reduce((a, k) => a + Number(limits[k]), 0);
+            const spent = keys.reduce((a, k) => a + (actual[k] || 0), 0);
+            const left = allocated - spent;
+            const unbudgeted = BUDGET_CATEGORIES.filter(k => !keys.includes(k) && (actual[k] || 0) > 0);
+            const unbudgetedSum = unbudgeted.reduce((a, k) => a + actual[k], 0);
+            document.getElementById('budgetMonthLabel').textContent = formatMonthLabel(ym);
+
+            // 8: التنبيهات
+            const alerts = keys.map(k => ({ k, pct: Number(limits[k]) > 0 ? (actual[k] || 0) / Number(limits[k]) : 0 })).filter(a => a.pct >= 0.8).sort((a, b) => b.pct - a.pct);
+            document.getElementById('mzbAlerts').innerHTML = alerts.map(a => `<li class="${a.pct > 1 ? 'mzb-over' : 'mzb-near'}">${a.pct > 1
+                ? `${escapeHTML(CATEGORIES[a.k].label)} عدّى ميزانيته بـ ${mzMoney0((actual[a.k] || 0) - Number(limits[a.k]))}`
+                : `${escapeHTML(CATEGORIES[a.k].label)} وصل ${Math.round(a.pct * 100)}% من ميزانيته`}</li>`).join('');
+
+            // 1: الرقم اللي فوق
+            const top = document.getElementById('mzbTop');
+            if (!keys.length) {
+                top.innerHTML = `<span class="mzb-label">ميزانيتك الشهر ده</span><strong class="mzb-big">لسه ما حطيتش ميزانية</strong>
+                    <p class="mzb-line">حدد هتصرف كام على كل بند، والتطبيق يقولك ماشي إزاي.</p>
+                    <div class="mzb-tools mzb-tools-top"><button type="button" onclick="mzbFillSuggested()">املاها من متوسط آخر 3 شهور</button><button type="button" onclick="document.getElementById('mzbAddBox').open=true;document.getElementById('budgetLimit').focus()">حطها بإيدك</button></div>`;
+            } else {
+                const expectedNow = allocated * t.pct;
+                const paceText = !t.current ? '' : spent > expectedNow + 0.5
+                    ? `<p class="mzb-pace mzb-warn">صرفت أكتر من المفروض لحد النهارده بـ ${mzMoney0(spent - expectedNow)}</p>`
+                    : `<p class="mzb-pace mzb-ok">ماشي في الأمان، المفروض لحد النهارده حوالي ${mzMoney0(expectedNow)}</p>`;
+                top.innerHTML = `<span class="mzb-label">ميزانيتك الشهر ده</span>
+                    <strong class="mzb-big">${mzMoney0(allocated)}</strong>
+                    <p class="mzb-line">صرفت <b>${mzMoney0(spent)}</b> · ${left >= 0 ? `فاضل <b class="mz-pos">${mzMoney0(left)}</b>` : `زيادة <b class="mz-neg">${mzMoney0(-left)}</b>`}${t.current && left > 0 && t.daysLeft ? ` · يعني ${mzMoney0(left / t.daysLeft)} في اليوم` : ''}</p>
+                    ${mzbBar(allocated > 0 ? spent / allocated : 0, t.pct, t.current, spent > allocated ? 'mzb-bar-over' : '')}
+                    ${paceText}
+                    ${unbudgetedSum > 0 ? `<p class="mzb-note">وصرفت كمان ${mzMoney0(unbudgetedSum)} على بنود ملهاش ميزانية</p>` : ''}`;
+            }
+
+            // 4 + 5: كارت لكل بند وتعديل المبلغ من مكانه
+            document.getElementById('mzbList').innerHTML = keys.map(k => {
+                const lim = Number(limits[k]), sp = actual[k] || 0, pct = lim > 0 ? sp / lim : (sp > 0 ? 2 : 0), rem = lim - sp;
+                const editing = mzbEditing === k;
+                const status = sp > lim ? `<span class="mz-neg">عدّيت بـ ${mzMoney0(sp - lim)}</span>`
+                    : t.current && t.daysLeft ? `فاضلك ${mzMoney0(rem)} · ${mzMoney0(rem / t.daysLeft)} في اليوم` : `فاضل ${mzMoney0(rem)}`;
+                return `<div class="mzb-card">
+                    <div class="mzb-card-top">
+                        <span class="mzb-name"><i style="background:${CATEGORIES[k].color}"></i>${escapeHTML(CATEGORIES[k].label)}</span>
+                        ${editing
+                            ? `<span class="mzb-edit"><input id="mzbEditInput" inputmode="decimal" value="${lim}" aria-label="ميزانية ${escapeHTML(CATEGORIES[k].label)}" onkeydown="if(event.key==='Enter'){event.preventDefault();mzbSaveEdit('${k}')}if(event.key==='Escape'){mzbCancelEdit()}"><button type="button" onclick="mzbSaveEdit('${k}')">حفظ</button></span>`
+                            : `<button type="button" class="mzb-amount" onclick="mzbStartEdit('${k}')" title="دوس عشان تعدل المبلغ">${mzMoney0(sp)} <small>من ${mzMoney0(lim)}</small></button>`}
+                    </div>
+                    ${mzbBar(pct, t.pct, t.current, pct > 1 ? 'mzb-bar-over' : pct >= 0.8 ? 'mzb-bar-near' : '')}
+                    <div class="mzb-card-foot"><span>${status}</span><button type="button" class="mzb-x" onclick="removeBudgetLimit('${k}')" aria-label="شيل ميزانية ${escapeHTML(CATEGORIES[k].label)}">شيل</button></div>
+                </div>`;
+            }).join('');
+            if (mzbEditing) requestAnimationFrame(() => { const i = document.getElementById('mzbEditInput'); if (i) { i.focus(); i.select(); } });
+
+            // 6: بنود ملهاش ميزانية
+            document.getElementById('mzbUnbudgeted').innerHTML = unbudgeted.length ? `<p class="mzb-sub">بنود صرفت عليها ومالهاش ميزانية</p>` + unbudgeted.map(k => {
+                const sug = Math.max(mzbSuggest(k), Math.ceil((actual[k] || 0) / 50) * 50);
+                return `<div class="mzb-un"><span class="mzb-name"><i style="background:${CATEGORIES[k].color}"></i>${escapeHTML(CATEGORIES[k].label)}</span><span>صرفت ${mzMoney0(actual[k])}</span><button type="button" onclick="mzbSet('${k}', ${sug})">حط ميزانية ${formatCurrency(sug)}</button></div>`;
+            }).join('') : '';
+
+            // 2: الراتب يكفي؟ (من غير ما نطرح السلف، ومن غير استبعاد)
+            const salary = Math.max(0, Number(m.monthlySalary) || 0);
+            const net = Math.max(0, salary - (salary / 30) * Math.min(30, Math.max(0, Number(m.deductionDays) || 0)));
+            const fixed = (m.fixedCommitments || []).reduce((a, fc) => a + Math.max(0, Number(fc.paid ? fc.actualPaidAmount : fc.expectedAmount) || 0), 0);
+            const plans = mzMonthExtras(m, ym).planned;
+            const fixedAll = fixed + plans;
+            const rest = net - fixedAll - allocated;
+            document.getElementById('mzbSalarySum').innerHTML = net > 0 ? (rest >= 0 ? `<b class="mz-pos">يفضل ${mzMoney0(rest)}</b>` : `<b class="mz-neg">ناقص ${mzMoney0(-rest)}</b>`) : '';
+            document.getElementById('mzbSalaryBody').innerHTML = net > 0 ? `
+                <div class="mzb-row"><span>مرتبك بعد الغياب</span><b>${mzMoney0(net)}</b></div>
+                <div class="mzb-row"><span>الالتزامات والأقساط والجمعيات والتحويش</span><b>- ${mzMoney0(fixedAll)}</b></div>
+                <div class="mzb-row"><span>ميزانياتك</span><b>- ${mzMoney0(allocated)}</b></div>
+                <div class="mzb-row mzb-row-total"><span>${rest >= 0 ? 'يفضل من المرتب' : 'الخطة أكبر من المرتب بـ'}</span><b class="${rest >= 0 ? 'mz-pos' : 'mz-neg'}">${mzMoney0(Math.abs(rest))}</b></div>
+                <p class="mzb-note">السلف مش بتتطرح هنا، لأنها جزء من المرتب بتصرفه على البنود دي.</p>`
+                : '<p class="mzb-note">سجّل مرتبك في شاشة الراتب علشان تعرف المرتب يكفي ولا لأ.</p>';
+
+            // ملخص الرئيسية: زي ما هو
+            const homeBudgetPct = document.getElementById('homeBudgetPercent');
+            if (homeBudgetPct) {
+                const ratio = allocated > 0 ? Math.round(spent / allocated * 100) : 0;
+                homeBudgetPct.textContent = allocated > 0 ? ratio + '%' : '—';
+                const bar = document.getElementById('homeBudgetBar');
+                bar.style.width = (allocated > 0 ? Math.min(100, ratio) : 0) + '%';
+                bar.style.background = ratio > 100 ? '#C75E63' : '#8B76B3';
+                bar.parentElement.setAttribute('aria-valuenow', String(Math.max(0, Math.min(100, ratio))));
+                document.getElementById('homeBudgetSpentLabel').textContent = 'المصروف ' + formatCurrency(spent) + ' ج.م';
+                document.getElementById('homeBudgetLeftLabel').textContent = allocated > 0 ? (left >= 0 ? 'متبقي ' + formatCurrency(left) + ' ج.م' : 'زيادة ' + formatCurrency(-left) + ' ج.م') : 'حدد ميزانية شهرية';
+            }
+        }
+        function mzbSet(k, amount) {
+            const m = getActiveMonthData();
+            if (!m.budgets || typeof m.budgets !== 'object' || Array.isArray(m.budgets)) m.budgets = {};
+            m.budgets[k] = mzRound(amount);
+            saveState(); updateDashboard();
+            showToast(`ميزانية ${CATEGORIES[k].label} بقت ${mzMoney0(amount)}`);
+        }
+        function mzbStartEdit(k) { mzbEditing = k; renderBudgetSection(); }
+        function mzbCancelEdit() { mzbEditing = null; renderBudgetSection(); }
+        function mzbSaveEdit(k) {
+            const v = mzParseNumber(document.getElementById('mzbEditInput').value);
+            if (!(v >= 0)) { showToast('اكتب مبلغ صحيح', 'error'); return; }
+            mzbEditing = null; mzbSet(k, v);
+        }
+        function saveBudgetLimit(e) {
+            e.preventDefault();
+            const k = document.getElementById('budgetCategory').value;
+            const amount = mzParseNumber(document.getElementById('budgetLimit').value);
+            if (!BUDGET_CATEGORIES.includes(k) || !(amount >= 0)) { showToast('اكتب مبلغ للبند', 'error'); return; }
+            document.getElementById('budgetLimit').value = '';
+            mzbSet(k, amount);
+        }
+        function mzbFillSuggested() {
+            const m = getActiveMonthData(), limits = mzbLimits(m);
+            const add = BUDGET_CATEGORIES.filter(k => !Object.prototype.hasOwnProperty.call(limits, k)).map(k => [k, mzbSuggest(k)]).filter(([, v]) => v > 0);
+            if (!add.length) { showToast('مفيش صرف في الشهور اللي فاتت للبنود الفاضية'); return; }
+            if (!m.budgets || typeof m.budgets !== 'object' || Array.isArray(m.budgets)) m.budgets = {};
+            add.forEach(([k, v]) => m.budgets[k] = v);
+            saveState(); updateDashboard();
+            showToast(`اتحطت ميزانية لـ ${add.length} ${add.length === 1 ? 'بند' : add.length === 2 ? 'بندين' : 'بنود'} من متوسط آخر 3 شهور`);
         }
 
         // ---------- الديون: سداد جزئي وتنبيه بالتأخير ----------
@@ -5071,8 +5261,10 @@ body.mz-locked{overflow:hidden}
             const tx = { id: newEntryId('tx'), desc: p.desc, amount: p.amount, type: p.type, category: p.category, date: p.date };
             if (p.wallet && p.wallet !== 'cash') tx.wallet = p.wallet;
             if (p.type === 'receivable' || p.type === 'payable') { tx.personName = p.person; tx.expectedReturn = ''; tx.recovered = false; }
+            const alertBefore = mzbPct(rootState.months[cycleKeyForDate(tx.date)], tx.category);
             const ym = mzAddMonthTx(tx);
             saveState(); renderMonthSelector(); updateDashboard();
+            if (tx.type === 'expense') setTimeout(() => mzbAlertToast(rootState.months[ym], tx.category, alertBefore), 400);
             document.getElementById('mzQuickInput').value = '';
             mzQuickOverride = {}; mzQuickInput();
             const sign = (p.type === 'income' || p.type === 'payable') ? '+' : '-';
