@@ -1,4 +1,4 @@
-const CACHE = 'mahfazet-messi-v23';
+const CACHE = 'mahfazet-messi-v24';
 // كل ملفات التطبيق متخزنة على الجهاز، فبيفتح من غير ما يستنى النت
 const SHELL = [
   './',

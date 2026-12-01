@@ -1142,7 +1142,7 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
 </form>
 <div class="mzb-tools"><button type="button" onclick="mzbFillSuggested()">املا البنود الفاضية من متوسط آخر 3 شهور</button><button type="button" onclick="copyPreviousBudget()">انسخ ميزانية الشهر اللي فات</button></div>
 </details>
-<details class="mzb-more" id="mzbSalary"><summary><span>الراتب يكفي الخطة؟</span><span id="mzbSalarySum"></span></summary><div id="mzbSalaryBody"></div></details>
+<details class="mzb-more" id="mzbSalary"><summary><span>دخلك يكفي الخطة؟</span><span id="mzbSalarySum"></span></summary><div id="mzbSalaryBody"></div></details>
 <p class="text-[11px] text-slate-500 dark:text-slate-400">الميزانية بتتحسب على المصاريف اليومية بس. الالتزامات والأقساط والجمعيات ليها شاشة الالتزامات.</p>
 </section>
 <section class="mz-section" data-mobile-screen="plans" id="mzPlansSection">
@@ -5009,15 +5009,19 @@ body.mz-locked{overflow:hidden}
             const fixed = (m.fixedCommitments || []).reduce((a, fc) => a + Math.max(0, Number(fc.paid ? fc.actualPaidAmount : fc.expectedAmount) || 0), 0);
             const plans = mzMonthExtras(m, ym).planned;
             const fixedAll = fixed + plans;
-            const rest = net - fixedAll - allocated;
-            document.getElementById('mzbSalarySum').innerHTML = net > 0 ? (rest >= 0 ? `<b class="mz-pos">يفضل ${mzMoney0(rest)}</b>` : `<b class="mz-neg">ناقص ${mzMoney0(-rest)}</b>`) : '';
-            document.getElementById('mzbSalaryBody').innerHTML = net > 0 ? `
+            // البونص وأي دخل تاني متسجل الشهر ده بيدخل في الحسبة مع المرتب
+            const extraIncome = (m.transactions || []).reduce((a, tx) => a + (tx.type === 'income' ? Math.max(0, Number(tx.amount) || 0) : 0), 0);
+            const income = net + extraIncome;
+            const rest = income - fixedAll - allocated;
+            document.getElementById('mzbSalarySum').innerHTML = income > 0 ? (rest >= 0 ? `<b class="mz-pos">يفضل ${mzMoney0(rest)}</b>` : `<b class="mz-neg">ناقص ${mzMoney0(-rest)}</b>`) : '';
+            document.getElementById('mzbSalaryBody').innerHTML = income > 0 ? `
                 <div class="mzb-row"><span>مرتبك بعد الغياب</span><b>${mzMoney0(net)}</b></div>
+                ${extraIncome > 0 ? `<div class="mzb-row"><span>بونص ودخل تاني الشهر ده</span><b>+ ${mzMoney0(extraIncome)}</b></div>` : ''}
                 <div class="mzb-row"><span>الالتزامات والأقساط والجمعيات والتحويش</span><b>- ${mzMoney0(fixedAll)}</b></div>
                 <div class="mzb-row"><span>ميزانياتك</span><b>- ${mzMoney0(allocated)}</b></div>
-                <div class="mzb-row mzb-row-total"><span>${rest >= 0 ? 'يفضل من المرتب' : 'الخطة أكبر من المرتب بـ'}</span><b class="${rest >= 0 ? 'mz-pos' : 'mz-neg'}">${mzMoney0(Math.abs(rest))}</b></div>
-                <p class="mzb-note">السلف مش بتتطرح هنا، لأنها جزء من المرتب بتصرفه على البنود دي.</p>`
-                : '<p class="mzb-note">سجّل مرتبك في شاشة الراتب علشان تعرف المرتب يكفي ولا لأ.</p>';
+                <div class="mzb-row mzb-row-total"><span>${rest >= 0 ? 'يفضل من دخلك' : 'الخطة أكبر من دخلك بـ'}</span><b class="${rest >= 0 ? 'mz-pos' : 'mz-neg'}">${mzMoney0(Math.abs(rest))}</b></div>
+                <p class="mzb-note">الغياب بيقلل المرتب هنا، والبونص بيزوده. السلف مش بتتطرح لأنها جزء من المرتب بتصرفه على البنود دي.</p>`
+                : '<p class="mzb-note">سجّل مرتبك أو أي دخل علشان تعرف دخلك يكفي ولا لأ.</p>';
 
             // ملخص الرئيسية: زي ما هو
             const homeBudgetPct = document.getElementById('homeBudgetPercent');
