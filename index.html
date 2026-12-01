@@ -933,8 +933,8 @@ html.dark .mobile-bottom-nav{background:#2D2D39!important;border-color:#484550!i
 </div>
 </div>
 <div class="mz-quick" id="mzQuick">
-<label for="mzQuickInput">سجّل في سطر واحد</label>
-<div class="mz-quick-row"><input id="mzQuickInput" type="text" enterkeyhint="done" autocomplete="off" placeholder="مثلاً: غدا 150" aria-describedby="mzQuickPreview"/><button id="mzQuickSave" type="button" onclick="mzQuickSave()">سجّل</button></div>
+<label id="mzQuickLabel">سجّل في سطر واحد</label>
+<div class="mz-quick-row"><div id="mzQuickInput" contenteditable="true" role="textbox" aria-label="سجّل في سطر واحد" aria-describedby="mzQuickPreview" enterkeyhint="done" inputmode="text" spellcheck="false" data-placeholder="مثلاً: غدا 150"></div><button id="mzQuickSave" type="button" onclick="mzQuickSave()">سجّل</button></div>
 <div class="mz-quick-preview" id="mzQuickPreview" aria-live="polite"></div>
 </div>
 <form class="space-y-4" autocomplete="off" id="transactionForm" onsubmit="addTransaction(event)">
@@ -4180,7 +4180,9 @@ html.dark .mz-overdue-alert{background:#3d2030;color:#f5a9ba}
 .mz-quick{margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--mz-line)}
 .mz-quick>label{display:block;font-size:12px;font-weight:800;color:var(--mz-muted);margin-bottom:6px}
 .mz-quick-row{display:flex;gap:8px}
-.mz-quick-row input{flex:1;min-width:0;padding:13px 14px;border-radius:14px;border:2px solid var(--mz-accent);background:var(--mz-card);font-size:16px;font-weight:700;color:var(--mz-ink);outline:none}
+.mz-quick-row input,.mz-quick-row #mzQuickInput{flex:1;min-width:0;padding:13px 14px;border-radius:14px;border:2px solid var(--mz-accent);background:var(--mz-card);font-size:16px;font-weight:700;color:var(--mz-ink);outline:none;white-space:nowrap;overflow:hidden;line-height:1.5;cursor:text}
+#mzQuickInput:empty::before{content:attr(data-placeholder);color:var(--mz-muted);font-weight:600;pointer-events:none}
+#mzQuickInput:focus-visible{box-shadow:0 0 0 3px rgba(116,92,187,.25)}
 .mz-quick-row button{padding:0 18px;border-radius:14px;background:var(--mz-accent);color:#fff;font-weight:800;font-size:14px}
 .mz-quick-row button:disabled{opacity:.4}
 .mz-quick-preview{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:9px;min-height:30px;font-size:12.5px}
@@ -5735,6 +5737,10 @@ body.mz-locked{overflow:hidden}
             mzPrefillPlanForms();
             const q = document.getElementById('mzQuickInput');
             if (q) {
+                // مربع كتابة عادي (مش خانة فورم) عشان المتصفح ما يطلعش شريط الباسوردات والكروت والعناوين
+                Object.defineProperty(q, 'value', { get() { return this.textContent.replace(/\s+/g, ' ').trimStart(); }, set(v) { this.textContent = v; } });
+                q.addEventListener('paste', e => { e.preventDefault(); const t = (e.clipboardData || window.clipboardData).getData('text').replace(/\s+/g, ' '); document.execCommand('insertText', false, t); });
+                q.addEventListener('beforeinput', e => { if (e.inputType === 'insertParagraph' || e.inputType === 'insertLineBreak') { e.preventDefault(); mzQuickSave(); } });
                 q.addEventListener('input', mzQuickInput);
                 q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); mzQuickSave(); } });
                 mzQuickInput();
