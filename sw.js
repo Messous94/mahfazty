@@ -1,27 +1,20 @@
-const CACHE = 'mahfazet-messi-v27';
+const CACHE = 'mahfazet-messi-v28';
 // كل ملفات التطبيق متخزنة على الجهاز، فبيفتح من غير ما يستنى النت
 const SHELL = [
   './',
   './index.html',
   './manifest.json?v=8',
   './wallet.png?v=8',
-  './app.css?v=1',
+  './app.css?v=2',
   './icons.js?v=1',
-  './fonts/cairo-arabic-400-normal.woff2',
-  './fonts/cairo-arabic-600-normal.woff2',
-  './fonts/cairo-arabic-700-normal.woff2',
-  './fonts/cairo-arabic-800-normal.woff2',
-  './fonts/cairo-arabic-900-normal.woff2',
-  './fonts/cairo-latin-400-normal.woff2',
-  './fonts/cairo-latin-600-normal.woff2',
-  './fonts/cairo-latin-700-normal.woff2',
-  './fonts/cairo-latin-800-normal.woff2',
-  './fonts/cairo-latin-900-normal.woff2',
-  './fonts/cairo-latin-ext-400-normal.woff2',
-  './fonts/cairo-latin-ext-600-normal.woff2',
-  './fonts/cairo-latin-ext-700-normal.woff2',
-  './fonts/cairo-latin-ext-800-normal.woff2',
-  './fonts/cairo-latin-ext-900-normal.woff2'
+  './fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2',
+  './fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2',
+  './fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2',
+  './fonts/ibm-plex-sans-arabic-arabic-700-normal.woff2',
+  './fonts/ibm-plex-sans-arabic-latin-400-normal.woff2',
+  './fonts/ibm-plex-sans-arabic-latin-500-normal.woff2',
+  './fonts/ibm-plex-sans-arabic-latin-600-normal.woff2',
+  './fonts/ibm-plex-sans-arabic-latin-700-normal.woff2'
 ];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL.map(url => new Request(url, { cache: 'reload' })))));
